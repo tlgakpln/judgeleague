@@ -223,7 +223,6 @@ All of them have users and a community. JudgeLeague is new.
 - **The Turkish judge prompts are not validated against human labels.**
 - **Langfuse reading is not tested against a server**, only against the response models of its
   Python client.
-- **Not tested on Linux or macOS** until the CI workflow has run. Development is on Windows.
 - Only a few RAG, agent and safety metrics. No multi-turn or trajectory metrics. No red teaming.
   No web server: the report is a file.
 - `judgeleague check` injects crude errors. Passing does not prove a metric right.

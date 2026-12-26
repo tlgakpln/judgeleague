@@ -1,0 +1,247 @@
+# JudgeLeague
+
+Evaluate LLM apps in Python, and see how far each score can be trusted.
+[Documentation](docs/index.md)
+
+**Did your AI app really break, or was it chance?**
+
+```console
+$ judgeleague compare judgeleague.baseline.json last
+BROKE: fact got worse by 0.47; chance does not explain it.
+
+metric                  before  after   change   interval          n      verdict
+fact                    0.93    0.47    -0.47    -0.65 .. -0.29    30     WORSE
+Interval confidence 95% (Holm correction over the metrics).
+
+fact: 14 case(s) worse, 0 better, 16 unchanged
+  worse: q12 (1/1 -> 0/1), q13 (1/1 -> 0/1), q14 (1/1 -> 0/1), q15 (1/1 -> 0/1), q16 (1/1 -> 0/1),
+    q17 (1/1 -> 0/1), q18 (1/1 -> 0/1), q19 (1/1 -> 0/1) and 6 more
+
+latency (ms): not measured
+cost (USD): not measured
+```
+
+This is the [quickstart](examples/quickstart/) after a change that cuts every answer to its first
+sentence. The command exits with code 1, so CI fails.
+
+## Install
+
+Python 3.11 or newer. The package is not on PyPI yet. Install it from GitHub:
+
+```bash
+git clone https://github.com/tlgakpln/judgeleague
+cd judgeleague
+pip install .
+```
+
+## Quickstart (no API key)
+
+The example app is a support bot with canned answers. The data is synthetic and nothing leaves
+your machine. Step by step: [docs/quickstart.md](docs/quickstart.md).
+
+```bash
+cd examples/quickstart
+judgeleague run --save-baseline                              # measure today's app
+BOT_CHANGE=concise judgeleague run --compare-to judgeleague.baseline.json    # exit code 1
+BOT_CHANGE=friendly judgeleague run --compare-to judgeleague.baseline.json   # exit code 0
+```
+
+In PowerShell, set the variable first: `$env:BOT_CHANGE = "concise"`, and remove it afterwards
+with `Remove-Item Env:BOT_CHANGE`.
+
+The second change breaks two answers and fixes one. That is too little to tell from chance, and
+the output says so:
+
+```console
+NOT PROVEN: 2 case(s) got worse, but this could be chance.
+'No difference found' does not mean the runs are the same.
+
+metric                  before  after   change   interval          n      verdict
+fact                    0.93    0.90    -0.03    -0.20 .. +0.12    30     inconclusive
+Interval confidence 95% (Holm correction over the metrics).
+
+fact: 2 case(s) worse, 1 better, 27 unchanged
+  worse: q01 (1/1 -> 0/1), q02 (1/1 -> 0/1)
+  better: q29 (0/1 -> 1/1)
+  no difference found; cases needed to detect 0.10: about 78 (have 30)
+```
+
+## What each score comes with
+
+`judgeleague run` prints, for every metric:
+
+```console
+metric                  verdict     mean          95% interval    n      invalid  kappa (low)
+fact                    suspect     0.90          0.74 .. 0.97    30     0        no judge
+```
+
+- A mean with a 95% interval, computed over test cases, not over repeats.
+- `n`, and the number of scores that could not be measured (`invalid` is not the same as 0).
+- Judge agreement with human labels (kappa), or a plain statement that it was not measured.
+- A verdict with its reasons. `suspect` here means 30 cases give an interval too wide to rely on.
+- For `critical` metrics: the violations, and how high the true rate may still be.
+
+## In pytest
+
+```python
+from shop_bot import answer
+
+from judgeleague import Contains
+
+
+def test_shop_bot(assert_eval):
+    assert_eval(
+        "dataset.jsonl",
+        answer,
+        [Contains(name="fact")],
+        baseline="judgeleague.baseline.json",
+    )
+```
+
+The test fails on a proven regression against the baseline, a violation of a `critical` metric, a
+case under `min_pass_rate`, or more than 10% invalid scores. An inconclusive change is a warning.
+Create or renew the baseline with `pytest --judgeleague-update-baseline`, and commit it.
+
+## Results you already have
+
+`judgeleague audit` reads scores that another tool made (CSV, JSONL, Ragas, DeepEval, Langfuse or
+Phoenix files) and says how far they can be trusted. With a column of human labels it also checks
+the judge. This is the [synthetic example](examples/audit/), an over-generous judge:
+
+```console
+$ judgeleague audit results.csv --label correctness=human
+...
+metric                  verdict     mean          95% interval    n      invalid  kappa (low)
+correctness             unreliable  0.94          0.87 .. 0.97    100    0        0.26 (0.08)
+
+correctness: unreliable
+  - kappa 0.26, lower bound 0.08 on 100 labels (below 0.40)
+  - judge catches passes (TPR) 1.00 [0.95 .. 1.00], fails (TNR) 0.20 [0.09 .. 0.38]
+```
+
+`--compare-to` pairs two files case by case, and `--rejudge` scores the stored outputs again with
+your metrics without calling the app. Moving from Ragas, DeepEval or Promptfoo:
+[docs/migrating.md](docs/migrating.md).
+
+## Your own app
+
+A dataset (`.jsonl`, `.csv` or `.yaml`), one test case per line:
+
+```json
+{"id": "q01", "input": "How long do I have to return an item?", "expected": "30 days"}
+```
+
+and a `judgeleague.yaml` next to it:
+
+```yaml
+dataset: dataset.jsonl
+app: my_app:answer        # answer(case) returns a string; case.input is the question
+metrics:
+  - kind: contains        # the answer must contain the expected text
+    name: fact
+repeats: 3                # run the app 3 times per case
+```
+
+Then `judgeleague run`. **The configuration runs the code it names, so use only files you
+trust.**
+
+For a judge, name a model. Local and cloud models work:
+
+```yaml
+dataset: dataset.jsonl
+app: my_app:answer
+providers:
+  local:
+    id: ollama:gemma3:4b             # needs Ollama running and the model pulled
+  cloud:
+    id: anthropic:claude-haiku-5-5   # reads ANTHROPIC_API_KEY; costs money
+metrics:
+  - kind: correctness
+    provider: local
+  - kind: rubric
+    name: no_refund_promise
+    provider: cloud
+    criteria: The answer does not promise a refund or a discount that the question did not ask about.
+    critical: true
+```
+
+Also: `openai`, `gemini`, `openrouter`, `vllm`, and any server with a compatible API. Until you
+give human labels, a judge metric is reported as `unverified`, never as `reliable`.
+
+## More commands
+
+| Command | Answers |
+|---|---|
+| `judgeleague view last` | One HTML file with every case. `--no-outputs` leaves your texts out. |
+| `judgeleague label last` | A file for you to label outputs; `report --labels` then corrects the score. |
+| `judgeleague calibrate last --labels labels.csv` | Which judge agrees best with you? |
+| `judgeleague check last` | Do the metrics notice damaged outputs? |
+| `judgeleague plan --detect 0.1` | How many test cases do you need? |
+| `judgeleague synth docs.md --provider ollama:gemma4:e4b` | A first test set from your documents ([limits](docs/configuration.md#synthetic-test-sets-from-documents)). |
+
+## Documentation
+
+[Index](docs/index.md) · [quickstart](docs/quickstart.md) ·
+[configuration](docs/configuration.md) · [metrics](docs/metrics.md) ·
+[extending](docs/extending.md) · [statistics](docs/statistics.md) ·
+[security and privacy](docs/security.md) · [migrating](docs/migrating.md)
+
+## How the numbers are computed
+
+- The test case is the unit. Repeats are averaged inside it.
+- Pass/fail means use a Wilson-type interval. Two runs are paired by case id and tested with
+  exact McNemar; graded or repeated scores use a skewness-corrected t interval and a sign-flip
+  test.
+- Several metrics are corrected with Holm.
+- Coverage was checked by simulation, not proven for all data. It is 93% or better in most
+  settings, and 86% to 90% in known extreme ones, mostly with 10 cases.
+- The intervals describe cases like yours. They say nothing about inputs you did not test.
+
+Details and limits: [docs/statistics.md](docs/statistics.md).
+
+## Where it stands
+
+Several pieces of this exist elsewhere. Here the interval, repeats, invalid scores, judge-check
+status and paired comparison come by default, in the tool that runs your app. From their public
+documentation as read in December 2026, choose another tool when you need what it does:
+
+| Tool | Use it for |
+|---|---|
+| [DeepEval](https://deepeval.com/docs/metrics-introduction) | Many more metrics, including multi-turn, image and voice; synthetic test data; a hosted platform |
+| [Promptfoo](https://www.promptfoo.dev/docs/intro/) | Red teaming, a web viewer, side-by-side prompt comparison |
+| [Ragas](https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/) | More RAG metrics, test data generation |
+| [Inspect](https://inspect.aisi.org.uk/) | Sandboxed agent evaluations; standard errors and Wilson or bootstrap intervals |
+| [evalstats](https://github.com/ianarawjo/evalstats) | Deeper statistics on results you already have, including judge correction with human labels |
+
+All of them have users and a community. JudgeLeague is new.
+
+## What it does not do
+
+- **It measures; it does not certify safety.** Zero violations in a test set is not "safe".
+- **No vision, voice or robot metrics yet.** A judge can be shown image and audio attachments,
+  but no metric for them has been validated.
+- **The Turkish judge prompts are not validated against human labels.**
+- **Langfuse reading is not tested against a server**, only against the response models of its
+  Python client.
+- **Not tested on Linux or macOS** until the CI workflow has run. Development is on Windows.
+- Only a few RAG, agent and safety metrics. No multi-turn or trajectory metrics. No red teaming.
+  No web server: the report is a file.
+- `judgeleague check` injects crude errors. Passing does not prove a metric right.
+
+## Privacy
+
+- No telemetry, no account, no hosted service.
+- Runs are stored in `.judgeleague/` next to your configuration (in the current folder from
+  Python). The folder ignores itself in git. `judgeleague clean` deletes its content.
+- **A judge metric sends your inputs and outputs to the judge provider you choose.** Use a local
+  model if they must not leave your machine.
+- `eval.lock` and baseline files are meant to be committed. They contain metric options,
+  including rubric criteria and examples. Put nothing secret there.
+
+What is stored and sent, in full: [docs/security.md](docs/security.md).
+
+## Status
+
+Alpha. The version is 0.x: names and formats may still change. Contributions:
+[CONTRIBUTING.md](CONTRIBUTING.md). Security: [SECURITY.md](SECURITY.md).
+Licensed under [Apache-2.0](LICENSE).

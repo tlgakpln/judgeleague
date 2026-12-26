@@ -1,0 +1,164 @@
+"""Tests of the judgeleague command."""
+
+import json
+import subprocess
+import sys
+
+import pytest
+from typer.testing import CliRunner
+
+from judgeleague.cli import app
+from judgeleague.store import Store
+
+APP = """
+import os
+
+def answer(case):
+    print("noise from the app")
+    wrong = os.environ.get("APP_BROKEN") and case.id != "c0"
+    return "no" if wrong else case.id
+"""
+YAML = """
+dataset: q.jsonl
+app: cli_app:answer
+metrics: [exact]
+"""
+
+
+@pytest.fixture
+def project(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("APP_BROKEN", raising=False)
+    monkeypatch.delitem(sys.modules, "cli_app", raising=False)
+    monkeypatch.setattr(sys, "path", list(sys.path))
+    (tmp_path / "cli_app.py").write_text(APP)
+    (tmp_path / "judgeleague.yaml").write_text(YAML)
+    rows = [
+        {"id": f"c{i}", "input": f"q {i}", "expected": f"c{i}", "metadata": {"odd": i % 2}}
+        for i in range(10)
+    ]
+    (tmp_path / "q.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+    return tmp_path
+
+
+def _cli(*args, code=0, **kwargs):
+    result = CliRunner().invoke(app, list(args), **kwargs)
+    assert result.exit_code == code, (result.output, result.exception)
+    return result
+
+
+def test_run_save_compare(project, monkeypatch):
+    out = _cli("run", "--name", "good", "--save-baseline").output
+    assert "10 cases x 1 repeat(s): 10 app calls" in out and "exact" in out
+    assert (project / "judgeleague.baseline.json").exists() and (project / "eval.lock").exists()
+
+    monkeypatch.setenv("APP_BROKEN", "1")
+    result = _cli("run", "--compare-to", "judgeleague.baseline.json", "--save-baseline", code=1)
+    assert "BROKE: exact got worse" in result.output and "baseline not saved" in result.output
+    assert "BROKE" in _cli("compare", "good", "last", code=1).output
+    assert "BROKE" not in _cli("compare", "good", "good").output
+    payload = json.loads(_cli("compare", "last~1", "last", "--json", code=1).stdout)
+    assert payload["kind"] == "run_comparison"
+    _cli("run", "--compare-to", "good", "--html", "run.html", code=1)
+    assert "BROKE: exact got worse" in (project / "run.html").read_text("utf-8")
+
+
+def test_json_has_only_json_on_stdout(project):
+    result = _cli("run", "--json")
+    payload = json.loads(result.stdout)
+    assert payload["exit_code"] == 0 and payload["reports"][0]["mean"] == 1
+    assert "noise from the app" in result.stderr
+
+
+def test_min_pass_rate_and_critical_fail(project, monkeypatch):
+    monkeypatch.setenv("APP_BROKEN", "1")
+    (project / "judgeleague.yaml").write_text(
+        YAML.replace("[exact]", "[{kind: exact, min_pass_rate: 1}]")
+    )
+    assert "BELOW MINIMUM PASS RATE: exact" in _cli("run", code=1).output
+    (project / "judgeleague.yaml").write_text(
+        YAML.replace("[exact]", "[{kind: exact, critical: true}]")
+    )
+    assert "CRITICAL FAILURE" in _cli("run", code=1).output
+
+
+def test_tag_leaves_the_lock_alone(project):
+    out = _cli("run", "--tag", "odd=1").output
+    assert "5 cases" in out and not (project / "eval.lock").exists()
+    assert "no case matches" in _cli("run", "--tag", "odd=7", code=2).stderr
+    _cli("run", "--tag", "odd=1", "--save-baseline", code=2)
+
+
+def test_errors_are_one_line(project):
+    (project / "judgeleague.yaml").write_text(YAML + "oops: 1\n")
+    error = _cli("run", code=2).stderr
+    assert error.startswith("error: judgeleague.yaml: oops: unknown key") and error.count("\n") == 1
+    (project / "judgeleague.yaml").write_text(YAML.replace("cli_app", "missing_app"))
+    assert "cannot load missing_app:answer" in _cli("run", code=2).stderr
+    assert "no such configuration file" in _cli("run", "nope.yaml", code=2).stderr
+    assert "there is no run" in _cli("compare", "a", "b", code=2).stderr
+
+
+def test_cost_limit_exits_3(project):
+    (project / "cli_app.py").write_text(
+        "def answer(case):\n    return {'output': 'x', 'cost_usd': 1.0}\nanswer.priced = True\n"
+    )
+    (project / "judgeleague.yaml").write_text(YAML + "concurrency: 1\n")
+    error = _cli("run", "--max-cost", "2", code=3).stderr
+    assert "stopped: cost limit" in error and "--resume " in error
+    run_id = Store(".judgeleague/runs.db").list_runs()[0].id
+    _cli("run", "--resume", run_id, "--max-cost", "100", code=0)
+
+
+def test_plan(project):
+    assert "To detect a difference of 0.1" in _cli("plan").output
+    assert "within 0.05" in _cli("plan", "--margin", "0.05").output
+    _cli("run")
+    assert "exact: To know" in _cli("plan", "--run", "last", "--margin", "0.1").output
+    _cli("plan", "--run", "last", "--sd", "0.2", code=2)
+
+
+def test_ordinary_mistakes_say_what_to_do(project):
+    assert "run `judgeleague run` first" in _cli("report", "last", code=2).output
+    assert "--detect must be above 0" in _cli("plan", "--detect", "2", code=2).output
+    (project / "judgeleague.yaml").write_text(YAML.replace("[exact]", "[correctness]"))
+    assert "missing a required argument: 'provider'" in _cli("run", code=2).output
+
+
+def test_clean(project):
+    for _ in range(3):
+        _cli("run")
+    folder = project / ".judgeleague"
+    (folder / "cache").mkdir()
+    (folder / "cache" / "a.json").write_text("{}")
+    assert "3 run(s), 1 cached" in _cli("clean", input="n\n").output
+    _cli("clean", "--cache-only", "--yes")
+    assert not (folder / "cache").exists()
+    _cli("clean", "--keep", "1", "--yes")
+    assert len(Store(folder / "runs.db").list_runs()) == 1
+    _cli("clean", "--yes")
+    assert not folder.exists() and (project / "q.jsonl").exists()
+
+
+def test_clean_does_not_follow_links(project):
+    outside = project / "outside"
+    outside.mkdir()
+    (outside / "precious.txt").write_text("keep")
+    _cli("run")
+    link = project / ".judgeleague" / "link"
+    if sys.platform == "win32":  # a junction needs no special rights
+        subprocess.run(
+            ["cmd", "/c", "mklink", "/J", str(link), str(outside)], check=True, capture_output=True
+        )
+    else:
+        link.symlink_to(outside, target_is_directory=True)
+    assert "1 link(s) are left alone" in _cli("clean", "--yes").output
+    assert (outside / "precious.txt").read_text() == "keep"
+
+
+def test_version_and_light_import():
+    assert _cli("--version").output.startswith("judgeleague ")
+    code = "import sys, judgeleague.cli, judgeleague.integrations.pytest_plugin as p; "
+    code += "print([m for m in ('numpy', 'httpx', 'pydantic', 'yaml') if m in sys.modules])"
+    found = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+    assert found.stdout.strip() == "[]", found.stdout + found.stderr

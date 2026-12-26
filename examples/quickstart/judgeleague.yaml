@@ -1,0 +1,6 @@
+# `judgeleague run` reads this file. It imports and runs shop_bot.py.
+dataset: dataset.jsonl
+app: shop_bot:answer
+metrics:
+  - kind: contains  # the answer must contain the expected fact
+    name: fact

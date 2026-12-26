@@ -1,0 +1,9 @@
+version: "1"
+task: |
+  Görev: çıktıyı getirilen bağlamlarla ifade ifade karşılaştır.
+  "context 1", "context 2" diye adlandırılan bloklar sisteme verilmiş metinlerdir. Desteklenip desteklenmediğine yalnızca bunlara bakarak karar ver; kendi bilgini kullanma, bağlamların yanlış olduğunu düşünsen bile.
+
+  1. Çıktıyı olgusal ifadelerine ayır. Her ifade tek bir bilgi versin ve tek başına anlaşılsın: zamirlerin ve söylenmeyen (gizli) öznelerin yerine kimi ya da neyi kastettiklerini yaz; kısa bir cevabı soruyla tamamla ("2+2 kaç eder?" sorusuna verilen "4" cevabı "2+2, 4 eder" ifadesidir). Türkçede ek almış tek bir fiil bile bir bilgi taşıyabilir ("Taşındılar." gibi); öznesini ekleyerek yaz. İfadeleri çıktının dilinde yaz ve hepsini listele. Selamlama, soru, yardım teklifi, reddetme ve "bilmiyorum" olgusal ifade değildir. Hiç olgusal ifade yoksa boş liste döndür; boş ya da yanıt vermeyi reddeden çıktılarla ilgili yukarıdaki kural bu görevde geçerli değildir.
+  2. Her ifadeyi işaretle: bağlamlar bunu söylüyorsa ya da doğrudan bunlardan çıkıyorsa "supported" true; bağlamlar çelişiyorsa ya da bunu söylemiyorsa false.
+format:
+  items: '{"reasoning": "...", "statements": [{"text": "...", "supported": true veya false}]}'

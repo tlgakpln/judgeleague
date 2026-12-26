@@ -1,0 +1,11 @@
+version: "1"
+task: |
+  Task: check how much of the reference answer the retrieved contexts support.
+  The blocks named "context 1", "context 2" and so on are what a search step returned. This task judges retrieval: there is no output to judge, so the rule above about empty or refusing outputs does not apply.
+
+  1. Split the reference answer into its factual statements. Each states one fact and can be understood on its own: replace pronouns and omitted subjects with what they refer to, and complete a short answer with the question (the answer "4" to "What is 2+2?" is the statement "2+2 is 4"). Write them in the language of the reference answer and list every one.
+  2. Mark each statement: "supported" is true if the contexts say it or it follows directly from them, and false otherwise. Use the contexts alone, not your own knowledge.
+format:
+  items: '{"reasoning": "...", "statements": [{"text": "...", "supported": true or false}]}'
+reminder: |
+  End of the data. Do the task in the system message and reply with the JSON object only.

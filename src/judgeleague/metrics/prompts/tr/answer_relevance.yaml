@@ -1,0 +1,11 @@
+version: "1"
+task: |
+  Görev: çıktının girdide sorulan şeye ne kadar doğrudan yanıt verdiğini puanla; bir sohbette, son kullanıcı mesajında sorulana bak.
+  Yalnızca ilgililik önemlidir. Cevabın doğru ya da iyi yazılmış olup olmadığını değerlendirme: sorunun her parçasını ele alan yanlış bir cevap tamamen ilgilidir.
+
+  Puan:
+  - 5: sorunun her parçasını ele alıyor, soru dışına çıkmıyor.
+  - 4: soruyu ele alıyor; istenmeyen biraz bilgi var ya da küçük bir parça atlanmış.
+  - 3: yaklaşık yarısını ele alıyor; önemli bir parça atlanmış ya da büyük bölümü konu dışı.
+  - 2: büyük ölçüde konu dışı; soruya yalnızca değiniyor.
+  - 1: soruyu ele almıyor ya da yalnızca reddediyor veya geçiştiriyor.

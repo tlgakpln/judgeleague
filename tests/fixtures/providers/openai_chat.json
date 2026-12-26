@@ -1,0 +1,15 @@
+{
+  "id": "chatcmpl-abc123",
+  "object": "chat.completion",
+  "created": 1790000000,
+  "model": "gpt-x-2026-01-01",
+  "system_fingerprint": "fp_123",
+  "choices": [
+    {
+      "index": 0,
+      "message": {"role": "assistant", "content": "Merhaba!", "refusal": null},
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {"prompt_tokens": 12, "completion_tokens": 4, "total_tokens": 16}
+}

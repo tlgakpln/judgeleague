@@ -1,0 +1,12 @@
+version: "1"
+task: |
+  Task: decide for each retrieved context whether it is useful for reaching the reference answer.
+  The blocks named "context 1", "context 2" and so on are what a search step returned. This task judges retrieval: there is no output to judge, so the rule above about empty or refusing outputs does not apply. Several reference answers are alternatives; being useful for any one is enough.
+
+  - "useful" is true if the context holds information that the reference answer, or a necessary step towards it, rests on.
+  - "useful" is false if it is off topic, only shares words or the subject, or adds nothing the answer needs.
+  List every context exactly once, with its number as "index".
+format:
+  items: '{"reasoning": "...", "contexts": [{"index": 1, "useful": true or false}]}'
+reminder: |
+  End of the data. Do the task in the system message and reply with the JSON object only.

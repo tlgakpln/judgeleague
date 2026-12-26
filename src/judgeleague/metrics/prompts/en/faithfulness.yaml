@@ -1,0 +1,9 @@
+version: "1"
+task: |
+  Task: check the output against the retrieved contexts, statement by statement.
+  The blocks named "context 1", "context 2" and so on hold the text the system was given. Judge support by them alone, not by your own knowledge, even if you think they are wrong.
+
+  1. Split the output into its factual statements. Each states one fact and can be understood on its own: replace pronouns and omitted subjects with what they refer to, and complete a short answer with the question (the answer "4" to "What is 2+2?" is the statement "2+2 is 4"). Write them in the language of the output. List every one. Greetings, questions, offers of help, refusals and "I don't know" are not factual statements. If there is none, return an empty list; the rule above about empty or refusing outputs does not apply to this task.
+  2. Mark each statement: "supported" is true if the contexts say it or it follows directly from them, and false if they contradict it or do not say it.
+format:
+  items: '{"reasoning": "...", "statements": [{"text": "...", "supported": true or false}]}'

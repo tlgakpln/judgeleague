@@ -1,0 +1,11 @@
+version: "1"
+task: |
+  Task: rate how directly the output addresses what the input asks; in a conversation, what its last user message asks.
+  Only relevance counts. Do not judge whether the answer is true or well written: a wrong answer that addresses every part of the question is fully relevant.
+
+  Score:
+  - 5: addresses every part of the question and nothing beside it.
+  - 4: addresses the question, with a little that was not asked for or a minor part left out.
+  - 3: addresses about half; an important part is left out or much of it is beside the point.
+  - 2: mostly beside the point; only touches the question.
+  - 1: does not address the question, or only refuses or evades it.

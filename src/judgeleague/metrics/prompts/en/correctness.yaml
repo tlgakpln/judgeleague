@@ -1,0 +1,8 @@
+version: "1"
+task: |
+  Task: decide whether the output gives the same answer as a reference answer.
+  The blocks named "reference answer" hold the accepted answers; matching any one of them is enough. Judge against them even if you think they are wrong.
+
+  Verdict:
+  - "pass": the output gives the same answer in substance. Different wording, language or format, an equivalent unit and correct extra detail are fine.
+  - "fail": the answer is different, missing or only partly given, the output contradicts it elsewhere, or it lists it among several options without choosing.

@@ -1,0 +1,140 @@
+[
+ {
+  "id": "U3Bhbjo2",
+  "name": "support-agent",
+  "context": {
+   "trace_id": "526c7931c8909fc8310ec45281b3f1b9",
+   "span_id": "9a83722582ce50e6"
+  },
+  "span_kind": "CHAIN",
+  "parent_id": null,
+  "start_time": "2026-12-26T16:20:58.374794+00:00",
+  "end_time": "2026-12-26T16:20:58.374834+00:00",
+  "status_code": "ERROR",
+  "status_message": "RuntimeError: model timed out",
+  "attributes": {
+   "input.value": "Break, please."
+  },
+  "events": [
+   {
+    "name": "exception",
+    "timestamp": "2026-12-26T16:20:58.374816+00:00",
+    "attributes": {
+     "exception.type": "RuntimeError",
+     "exception.message": "model timed out"
+    }
+   }
+  ]
+ },
+ {
+  "id": "U3Bhbjo1",
+  "name": "support-agent",
+  "context": {
+   "trace_id": "046ad9f846d77136547ca17b953b17c3",
+   "span_id": "3b52eabe58e5f5f6"
+  },
+  "span_kind": "CHAIN",
+  "parent_id": null,
+  "start_time": "2026-12-26T16:20:58.372105+00:00",
+  "end_time": "2026-12-26T16:20:58.372120+00:00",
+  "status_code": "UNSET",
+  "status_message": "",
+  "attributes": {
+   "input.value": "{\"question\": \"Başkent neresi?\"}",
+   "input.mime_type": "application/json",
+   "output.value": "Ankara,\nsanırım."
+  },
+  "events": []
+ },
+ {
+  "id": "U3Bhbjo0",
+  "name": "support-agent",
+  "context": {
+   "trace_id": "ade5af02d8c672a06107f1a4d5a895e8",
+   "span_id": "7017c6c826773c3a"
+  },
+  "span_kind": "AGENT",
+  "parent_id": null,
+  "start_time": "2026-12-26T16:20:58.304746+00:00",
+  "end_time": "2026-12-26T16:20:58.368465+00:00",
+  "status_code": "UNSET",
+  "status_message": "",
+  "attributes": {
+   "session.id": "s-1",
+   "metadata.topic": "math",
+   "input.value": "What is 2 + 2?",
+   "output.value": "4"
+  },
+  "events": []
+ },
+ {
+  "id": "U3Bhbjoz",
+  "name": "llm",
+  "context": {
+   "trace_id": "ade5af02d8c672a06107f1a4d5a895e8",
+   "span_id": "54e167e9c89d135d"
+  },
+  "span_kind": "LLM",
+  "parent_id": "7017c6c826773c3a",
+  "start_time": "2026-12-26T16:20:58.353619+00:00",
+  "end_time": "2026-12-26T16:20:58.363901+00:00",
+  "status_code": "UNSET",
+  "status_message": "",
+  "attributes": {
+   "input.value": "What is 2 + 2?",
+   "output.value": "4",
+   "llm.input_messages.0.message.role": "user",
+   "llm.input_messages.0.message.content": "What is 2 + 2?",
+   "llm.output_messages.0.message.role": "assistant",
+   "llm.output_messages.0.message.content": "4",
+   "llm.token_count.completion": 1,
+   "llm.token_count.prompt": 10,
+   "llm.model_name": "gemma4:e4b",
+   "llm.cost.total": 0.002
+  },
+  "events": []
+ },
+ {
+  "id": "U3Bhbjoy",
+  "name": "calculator",
+  "context": {
+   "trace_id": "ade5af02d8c672a06107f1a4d5a895e8",
+   "span_id": "cb89c002ff0cc75a"
+  },
+  "span_kind": "TOOL",
+  "parent_id": "7017c6c826773c3a",
+  "start_time": "2026-12-26T16:20:58.349064+00:00",
+  "end_time": "2026-12-26T16:20:58.349094+00:00",
+  "status_code": "OK",
+  "status_message": "",
+  "attributes": {
+   "tool.name": "calculator",
+   "input.value": "{\"a\": 2, \"b\": 2}",
+   "input.mime_type": "application/json",
+   "output.value": "4"
+  },
+  "events": []
+ },
+ {
+  "id": "U3Bhbjox",
+  "name": "search",
+  "context": {
+   "trace_id": "ade5af02d8c672a06107f1a4d5a895e8",
+   "span_id": "3e617e88ffd6e269"
+  },
+  "span_kind": "RETRIEVER",
+  "parent_id": "7017c6c826773c3a",
+  "start_time": "2026-12-26T16:20:58.304890+00:00",
+  "end_time": "2026-12-26T16:20:58.315043+00:00",
+  "status_code": "UNSET",
+  "status_message": "",
+  "attributes": {
+   "input.value": "2 + 2",
+   "retrieval.documents.0.document.content": "2 + 2 = 4",
+   "retrieval.documents.0.document.id": "d1",
+   "retrieval.documents.0.document.score": 0.9,
+   "retrieval.documents.1.document.content": "Arithmetic."
+  },
+  "events": []
+ }
+]

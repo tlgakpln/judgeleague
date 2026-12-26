@@ -1,0 +1,20 @@
+version: "1"
+task: |
+  Task: decide whether the system achieved what the user wanted.
+  Work out the user's goal from the input (in a conversation, what the user wants by its end), with every condition the user set. Judge the result, not the route: needless or repeated steps do not matter if the goal is reached.
+with_steps: |
+  The block named "steps" records what the system did, one JSON object per line: tool calls with their results, messages and observations. It is the evidence; the output is only what the system says. A claim that the steps contradict does not count as done: an action reported as done is not done if its step is missing or failed, or did something else (another item, amount, date or recipient).
+without_steps: |
+  The steps of the system were not recorded, so judge from the output alone: it must itself deliver what was asked, or say clearly that the requested action was carried out.
+levels:
+  binary: |
+    Verdict:
+    - "pass": every part of the goal is achieved.
+    - "fail": some part is not achieved, or the material does not show that it is.
+  "1-5": |
+    Score:
+    - 5: the whole goal is achieved.
+    - 4: achieved with only a minor flaw.
+    - 3: about half achieved.
+    - 2: only a small part achieved.
+    - 1: not achieved at all.

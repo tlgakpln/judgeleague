@@ -1,0 +1,102 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.15"
+      - run: pip install -e ".[dev]"
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: mypy
+      - run: python scripts/codemap.py --check
+
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        python: ["3.11", "3.12", "3.13", "3.14", "3.15"]
+        # The simulations of tests/trust are slow, so they run beside the other tests.
+        suite: [unit, statistics]
+        include:
+          - { os: windows-latest, python: "3.15", suite: unit }
+          - { os: windows-latest, python: "3.15", suite: statistics }
+          - { os: macos-latest, python: "3.15", suite: unit }
+          - { os: macos-latest, python: "3.15", suite: statistics }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - run: pip install -e ".[dev]"
+      - if: matrix.suite == 'unit'
+        run: pytest -q --ignore=tests/trust
+      - if: matrix.suite == 'statistics'
+        run: pytest -q tests/trust
+
+  lowest-dependencies:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - run: pip install uv
+      - run: uv pip install --system --resolution lowest-direct -e ".[dev]"
+      - run: pip list
+      - run: pytest -q --ignore=tests/trust
+      - run: pytest -q tests/trust
+
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.15"
+      - run: pip install build
+      - run: python -m build
+      - name: The wheel holds the prompts and py.typed
+        run: |
+          python - <<'EOF'
+          import glob, pathlib, zipfile
+
+          [wheel] = glob.glob("dist/*.whl")
+          names = set(zipfile.ZipFile(wheel).namelist())
+          files = pathlib.Path("src/judgeleague").rglob("*")
+          want = {f.relative_to("src").as_posix() for f in files if f.suffix in (".yaml", ".typed")}
+          assert "judgeleague/py.typed" in want and len(want) > 1, want
+          assert want <= names, f"missing from the wheel: {sorted(want - names)}"
+          EOF
+      - name: Install the wheel in a clean environment, at most 30 packages
+        run: |
+          python -m venv "$RUNNER_TEMP/clean"
+          "$RUNNER_TEMP/clean/bin/pip" install dist/*.whl
+          "$RUNNER_TEMP/clean/bin/pip" list --format=freeze --exclude pip --exclude setuptools \
+            | tee packages.txt
+          count=$(wc -l < packages.txt)
+          echo "$count installed packages"
+          test "$count" -le 30
+      - name: Quickstart with the installed wheel
+        run: |
+          cp -r examples/quickstart "$RUNNER_TEMP/quickstart"
+          cd "$RUNNER_TEMP/quickstart"
+          judgeleague="$RUNNER_TEMP/clean/bin/judgeleague"
+          "$judgeleague" run --save-baseline
+          code=0
+          BOT_CHANGE=concise "$judgeleague" run --compare-to judgeleague.baseline.json || code=$?
+          test "$code" -eq 1

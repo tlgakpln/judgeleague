@@ -1,0 +1,5 @@
+# Written by the commands of this demo. In your own project, commit the first two.
+eval.lock
+judgeleague.baseline.json
+__pycache__/
+.pytest_cache/

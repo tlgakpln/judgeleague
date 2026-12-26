@@ -1,0 +1,30 @@
+{"id": "q01", "input": "How long do I have to return an item?", "expected": "30 days"}
+{"id": "q02", "input": "Is standard shipping free?", "expected": "free"}
+{"id": "q03", "input": "How fast is express delivery?", "expected": "1-2 business days"}
+{"id": "q04", "input": "Which cards do you accept?", "expected": "American Express"}
+{"id": "q05", "input": "Can I pay with PayPal?", "expected": "PayPal"}
+{"id": "q06", "input": "How long is the warranty?", "expected": "2-year"}
+{"id": "q07", "input": "When is support open?", "expected": "Monday to Friday"}
+{"id": "q08", "input": "How do I reset my password?", "expected": "Forgot password"}
+{"id": "q09", "input": "Do you ship to Norway?", "expected": "Norway"}
+{"id": "q10", "input": "Can I change my order?", "expected": "1 hour"}
+{"id": "q11", "input": "How do I track my parcel?", "expected": "tracking link"}
+{"id": "q12", "input": "Do you sell gift cards?", "expected": "10 euros"}
+{"id": "q13", "input": "When will I get my refund?", "expected": "5 business days"}
+{"id": "q14", "input": "What if my item arrives broken?", "expected": "7 days"}
+{"id": "q15", "input": "Can I collect my order?", "expected": "Berlin store"}
+{"id": "q16", "input": "Is there a student discount?", "expected": "10%"}
+{"id": "q17", "input": "How do I cancel a subscription?", "expected": "Cancel plan"}
+{"id": "q18", "input": "Can I return sale items?", "expected": "store credit"}
+{"id": "q19", "input": "Do you price match?", "expected": "14 days"}
+{"id": "q20", "input": "How do I get an invoice?", "expected": "Order history"}
+{"id": "q21", "input": "Can I order by phone?", "expected": "online only"}
+{"id": "q22", "input": "What does express shipping cost?", "expected": "9 euros"}
+{"id": "q23", "input": "How long are items held in the cart?", "expected": "3 days"}
+{"id": "q24", "input": "Can I ship to a parcel locker?", "expected": "Locker"}
+{"id": "q25", "input": "Do you recycle old devices?", "expected": "Berlin store"}
+{"id": "q26", "input": "Can I use two discount codes?", "expected": "one code"}
+{"id": "q27", "input": "Do you wrap gifts?", "expected": "3 euros"}
+{"id": "q28", "input": "What is the minimum order?", "expected": "no minimum"}
+{"id": "q29", "input": "Where are you based?", "expected": "Berlin"}
+{"id": "q30", "input": "Do you have a loyalty programme?", "expected": "points"}

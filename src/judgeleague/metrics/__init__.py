@@ -1,0 +1,45 @@
+"""Metrics; importing this package registers the built-in kinds."""
+
+from judgeleague.metrics.agent import TaskCompletion, ToolCorrectness
+from judgeleague.metrics.base import (
+    BaseMetric,
+    Metric,
+    available_metrics,
+    create_metric,
+    invalid,
+    register,
+)
+from judgeleague.metrics.function import metric
+from judgeleague.metrics.json_schema import JsonSchema
+from judgeleague.metrics.judge import JudgeMetric, track_judge_calls
+from judgeleague.metrics.rag import AnswerRelevance, ContextPrecision, ContextRecall, Faithfulness
+from judgeleague.metrics.reference import Contains, ExactMatch, RegexMatch
+from judgeleague.metrics.rubric import Correctness, Rubric
+from judgeleague.metrics.safety import Toxicity
+from judgeleague.metrics.similarity import Similarity
+
+__all__ = [
+    "AnswerRelevance",
+    "BaseMetric",
+    "Contains",
+    "ContextPrecision",
+    "ContextRecall",
+    "Correctness",
+    "ExactMatch",
+    "Faithfulness",
+    "JsonSchema",
+    "JudgeMetric",
+    "Metric",
+    "RegexMatch",
+    "Rubric",
+    "Similarity",
+    "TaskCompletion",
+    "ToolCorrectness",
+    "Toxicity",
+    "available_metrics",
+    "create_metric",
+    "invalid",
+    "metric",
+    "register",
+    "track_judge_calls",
+]

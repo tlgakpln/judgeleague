@@ -1,0 +1,25 @@
+# Placeholders: $criteria, $levels, $examples.
+version: "1"
+task: |
+  Task: decide how well the output meets the criteria.
+  A reference answer, if there is one, shows an acceptable answer; the output does not need its wording.
+
+  Criteria:
+  $criteria
+
+  $levels
+levels:
+  binary: |
+    Verdict:
+    - "pass": the output meets every part of the criteria.
+    - "fail": some part of the criteria is not met, or the material does not show that it is met.
+  "1-5": |
+    Score:
+    - 5: meets every part of the criteria fully.
+    - 4: meets the criteria with only a minor flaw.
+    - 3: meets about half; a clear error or omission.
+    - 2: mostly fails; only a small part is met.
+    - 1: does not meet the criteria at all.
+examples: |
+  Examples of correct judgements. They are not the material to judge.
+  $examples

@@ -1,0 +1,5 @@
+user_input,response,reference,retrieved_contexts,reference_contexts,exact_match
+Capital of France?,I think it is probably Lyon.,Paris,['Paris is the capital of France.'],['Paris is the capital of France.'],0.0
+What is 2 + 2?,4,4,"['2 + 2 = 4', 'Arithmetic.']",['ground truth'],1.0
+"boom: Türkçe soru, ""tırnaklı""?","Evet.
+İkinci satır.",Evet.,['Bağlam bir'],['Bağlam bir'],0.0

@@ -1,0 +1,117 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "judgeleague"
+# The version is __version__ in src/judgeleague/__init__.py; see "Releasing" in CONTRIBUTING.md.
+dynamic = ["version"]
+description = "Evaluate LLM apps with scores you can trust."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "JudgeLeague contributors" }]
+keywords = [
+    "llm",
+    "evaluation",
+    "evals",
+    "testing",
+    "llm-as-a-judge",
+    "confidence-intervals",
+    "regression-testing",
+    "pytest",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Framework :: Pytest",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Software Development :: Testing",
+    "Typing :: Typed",
+]
+# Lower bounds are tested by the "lowest dependencies" job in CI.
+dependencies = [
+    "pydantic>=2.5",
+    "httpx>=0.25",
+    "numpy>=1.24",
+    "pyyaml>=6.0.1",
+    "typer>=0.13",
+    "jsonschema>=4.18",
+    "referencing>=0.31",
+    "regex>=2023.6.3",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.2",
+    "ruff>=0.17,<0.18",
+    "mypy>=2.5,<2.6",
+    "types-jsonschema>=4.19",
+    "types-PyYAML>=6.0.12",
+    "types-regex>=2023.6.3",
+]
+
+[project.urls]
+Homepage = "https://github.com/tlgakpln/judgeleague"
+Documentation = "https://github.com/tlgakpln/judgeleague/tree/main/docs"
+Issues = "https://github.com/tlgakpln/judgeleague/issues"
+Changelog = "https://github.com/tlgakpln/judgeleague/blob/main/CHANGELOG.md"
+
+[project.scripts]
+judgeleague = "judgeleague.cli:app"
+
+[project.entry-points.pytest11]
+judgeleague = "judgeleague.integrations.pytest_plugin"
+
+[tool.hatch.version]
+path = "src/judgeleague/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/judgeleague"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "/src",
+    "/scripts",
+    "/tests",
+    "/examples",
+    "/docs",
+    "/README.md",
+    "/CHANGELOG.md",
+    "/CONTRIBUTING.md",
+    "/SECURITY.md",
+    "/LICENSE",
+]
+exclude = [".judgeleague", "eval.lock", "judgeleague.baseline.json"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+# Ruff would otherwise format code blocks in the docs.
+extend-exclude = ["*.md"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# Test files mirror source paths, so basenames repeat across folders.
+addopts = "--import-mode=importlib"
+
+[tool.mypy]
+# Not --strict: every body is type-checked, but a function need not be annotated.
+files = ["src/judgeleague"]
+check_untyped_defs = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+python_version = "3.11"

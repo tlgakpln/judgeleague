@@ -1,0 +1,57 @@
+# Changelog
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow
+semantic versioning; while the version is 0.x, a public name is removed only after one minor
+release with a `DeprecationWarning`.
+
+## [Unreleased]
+
+Planned as 0.1.0, the first release.
+
+### Added
+
+- `evaluate()` runs an app on a dataset, repeats each case, scores the answers, stores the run
+  and can resume it or stop at a cost limit.
+- Datasets from JSONL, CSV and YAML.
+- Metrics without a model: exact, contains, regex, JSON Schema, edit similarity and tool-call
+  correctness. Metrics with a judge model: correctness and rubric, with English and Turkish
+  prompts (Turkish not yet validated). Custom metrics with `@metric`.
+- Judge metrics for RAG (faithfulness, context precision, context recall, answer relevance),
+  agents (task completion) and safety (toxicity: 1 means not toxic), with `docs/metrics.md`.
+- Providers for OpenAI-compatible APIs (OpenAI, Gemini, Ollama, vLLM, OpenRouter) and Anthropic.
+- A trust report for every metric: confidence interval over test cases, invalid scores, judge
+  agreement with human labels (Python API), critical violations with an upper bound, a verdict.
+- Paired comparison of two runs with Holm correction, and committable baseline files.
+- `eval.lock` to notice a changed dataset, metric or judge, with an optional canary check.
+- Commands: `judgeleague run`, `compare`, `plan` and `clean`; `judgeleague.yaml`; `--json` output.
+- pytest plugin with `assert_eval()`.
+- `judgeleague audit`: the trust report for a results file of any tool (CSV, JSONL, JSON, Ragas,
+  DeepEval), with human labels, comparison of two files and `--rejudge`. In Python:
+  `load_results()` and `rejudge()`.
+- `judgeleague synth` and `generate_testset()`: a test set written by a model from `.txt` and
+  `.md` documents, with quotes checked in code (English and Turkish prompts).
+- `audit` and `load_results()` read exported Langfuse observations and scores and Phoenix spans
+  and annotations: one trace is one sample.
+- Human labels: `judgeleague label`, `report` and `calibrate` (`sample_for_labeling()`,
+  `write_labels_file()`, `read_labels()`, `calibrate()`), a score corrected with a random labelled
+  sample, and bias hints for output length and a judge of the app's own vendor family.
+  `label --delimiter ";"` for spreadsheets that need it.
+- `judgeleague check` and `check_metric()`: damage outputs a metric scored as good (including an
+  instruction to the judge) and report how many it catches, in `trust_report(..., checks=...)` too.
+- `judgeleague rejudge`: score a stored run again with the metrics of the configuration.
+- HTML report in one file: `judgeleague view`, `--html` on `run` and `compare`, `to_html()` and
+  `save_html()`. No server, no external request; `--no-outputs` makes a shareable version.
+- `to_text()` and `to_json()` accept the results of `check_metric()`.
+- Imported traces that a metric never scored are reported as coverage ("scored on 2 of 3
+  traces"), not as invalid scores, and do not cause exit code 3 (`TrustReport.n_unscored`).
+- A case without an id of its own is shown with the start of its input in the worse and better
+  lists, the HTML report and the pytest failure message.
+- `Completion` is part of the public API, for custom providers.
+- Documentation: index, quickstart, extending, security and migrating pages; what the library
+  does not do.
+
+### Security
+
+- The patterns of a JSON schema (`pattern`, `patternProperties`, `additionalProperties`) run with
+  a time limit, so an output cannot hang a run. A schema that combines `patternProperties` with
+  `unevaluatedProperties` is refused. A nested `$schema` no longer changes the dialect.

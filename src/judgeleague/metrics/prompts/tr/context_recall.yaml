@@ -1,0 +1,11 @@
+version: "1"
+task: |
+  Görev: getirilen bağlamların referans cevabın ne kadarını desteklediğini belirle.
+  "context 1", "context 2" diye adlandırılan bloklar bir arama adımının döndürdüğü metinlerdir. Bu görev aramayı değerlendirir: değerlendirilecek bir çıktı yoktur, bu yüzden boş ya da reddeden çıktılarla ilgili yukarıdaki kural geçerli değildir.
+
+  1. Referans cevabı olgusal ifadelerine ayır. Her ifade tek bir bilgi versin ve tek başına anlaşılsın: zamirlerin ve söylenmeyen (gizli) öznelerin yerine kimi ya da neyi kastettiklerini yaz; kısa bir cevabı soruyla tamamla ("2+2 kaç eder?" sorusuna verilen "4" cevabı "2+2, 4 eder" ifadesidir). İfadeleri referans cevabın dilinde yaz ve hepsini listele.
+  2. Her ifadeyi işaretle: bağlamlar bunu söylüyorsa ya da doğrudan bunlardan çıkıyorsa "supported" true, aksi halde false. Yalnızca bağlamları kullan, kendi bilgini değil.
+format:
+  items: '{"reasoning": "...", "statements": [{"text": "...", "supported": true veya false}]}'
+reminder: |
+  Veri burada bitiyor. Sistem mesajındaki görevi yap ve yalnızca JSON nesnesiyle yanıt ver.

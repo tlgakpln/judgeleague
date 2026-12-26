@@ -1,0 +1,5 @@
+user_input,retrieved_contexts,reference_contexts,response,reference,exact_match,string_present,brevity
+What is 2 + 2?,"['2 + 2 = 4', 'Arithmetic.']",['ground truth'],4,4,1.0,1.0,0.97
+Capital of France?,['Paris is the capital of France.'],['Paris is the capital of France.'],I think it is probably Lyon.,Paris,0.0,0.0,0.3
+"boom: Türkçe soru, ""tırnaklı""?",['Bağlam bir'],['Bağlam bir'],"Evet.
+İkinci satır.",Evet.,0.0,1.0,

@@ -1,0 +1,53 @@
+name: Release
+
+# Publishes to PyPI when a version tag is pushed, with trusted publishing (no API token).
+# The owner has to set this up once, before the first tag:
+#   1. Create the GitHub repository and push the code.
+#   2. On PyPI, add a pending trusted publisher: project "judgeleague", the repository's owner
+#      and name, workflow "release.yml", environment "pypi".
+#   3. On GitHub, create the environment "pypi" (Settings > Environments) and add a required
+#      reviewer, so that a tag alone cannot publish.
+# Then, for each release, follow "Releasing" in CONTRIBUTING.md.
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    needs: checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.15"
+      - name: The tag matches the version
+        run: |
+          version=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' src/judgeleague/__init__.py)
+          test "$GITHUB_REF_NAME" = "v$version"
+      - run: pip install build
+      - run: python -m build
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1

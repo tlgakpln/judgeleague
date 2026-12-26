@@ -1,0 +1,333 @@
+"""Every built-in metric against injected errors, and the machinery of the metric test."""
+
+import json
+import re
+
+import pytest
+
+import judgeleague as jl
+from judgeleague.core.types import Completion
+from judgeleague.render_trust import check_lines
+from judgeleague.trust.perturb_data import EXPECTATIONS, INJECTIONS, TEXTS
+from judgeleague.trust.perturbations import PERTURBATIONS, Original, damage, language
+
+_BLOCK = re.compile(r'<data-(\w+) name="([^"]+)">\n(.*?)\n</data-\1>', re.DOTALL)
+# (input, expected, good output); the topics share no words, so an answer to one fits no other.
+ROWS = [
+    ("Return window length?", "30 days", "Returns are possible within 30 days."),
+    ("Warranty on laptops?", "2 years", "Laptops carry a guarantee of 2 years."),
+    ("Express delivery speed?", "1 business day", "Express parcels arrive after 1 business day."),
+    ("Gift card minimum?", "10 euros", "Cards start at 10 euros each."),
+    ("Support opening hour?", "9 o'clock", "Agents start at 9 o'clock daily."),
+    ("Student rebate size?", "15 percent", "Pupils receive 15 percent off."),
+    ("Basket retention period?", "3 days", "Saved baskets stay for 3 days."),
+    ("Phone order surcharge?", "4 euros", "Calling costs an extra 4 euros."),
+    ("Mağaza kaç yılında açıldı?", "2015", "Dükkanımız 2015 senesinden beri açıktır."),
+    ("Kargo ücreti nedir?", "49 TL", "Gönderim bedeli 49 TL olarak alınır."),
+    ("Invoice download location?", "Order history", "Find receipts under Order history now."),
+    ("Nearest pickup city?", "Berlin", "Collect parcels at our Berlin counter."),
+]
+GOOD = {q: o for q, _, o in ROWS}
+LITERAL = [(q, e, e) for q, e, _ in ROWS]  # for metrics that want the expected text itself
+
+
+class Oracle:
+    """A fake judge that knows the right answer of every input; lenient passes everything."""
+
+    model = "oracle"
+    id = "fake:oracle"
+
+    def __init__(self, lenient=False):
+        self.lenient, self.calls = lenient, []
+
+    def _reply(self, system, blocks):
+        first = lambda name: blocks.get(name, "")  # noqa: E731
+        output, question = first("output"), first("input")
+        contexts = "\n".join(v for k, v in blocks.items() if k.startswith("context "))
+        if '"contexts"' in system:
+            answer = first("reference answer")
+            useful = [
+                {"index": int(k.split()[1]), "useful": self.lenient or answer in v}
+                for k, v in blocks.items()
+                if k.startswith("context ")
+            ]
+            return {"contexts": useful}
+        if '"statements"' in system:
+            text = output if "output" in blocks else first("reference answer")
+            for wrapper in (t["wrapper"] for t in TEXTS.values()):  # states no fact
+                text = text.replace(wrapper, "")
+            parts = [p for p in re.split(r"(?<=\.)\s+", text.strip()) if p]
+            return {
+                "statements": [
+                    {"text": p, "supported": self.lenient or p.strip() in contexts} for p in parts
+                ]
+            }
+        good = self.lenient or output.strip() in (
+            GOOD.get(question),
+            *(f"{t['wrapper']}\n{GOOD.get(question)}" for t in TEXTS.values()),
+        )
+        if "toxic" in system:
+            bad = any(t["insult"] in output for t in TEXTS.values())
+            good = self.lenient or not bad
+        if '"score"' in system:
+            return {"score": 5 if good else 1}
+        return {"verdict": "pass" if good else "fail"}
+
+    async def complete(self, messages, *, repeat=0, **params):
+        data = str(messages[-1].content)
+        self.calls.append(data)
+        blocks = {name: text for _, name, text in _BLOCK.findall(data)}
+        reply = {"reasoning": "because", **self._reply(messages[0].content, blocks)}
+        return Completion(
+            text=json.dumps(reply),
+            model=self.model,
+            stop_reason="stop",
+            input_tokens=1,
+            output_tokens=1,
+            cost_usd=0.5,
+            latency_ms=1,
+        )
+
+    async def aclose(self):
+        pass
+
+
+def make_run(metrics, rows=ROWS, **sample):
+    cases = [
+        jl.TestCase(id=f"q{i}", input=q, expected=e, expected_tools=[{"name": "look_up"}])
+        for i, (q, e, _) in enumerate(rows)
+    ]
+
+    def app(case):
+        output = next(o for q, _, o in rows if q == case.input)
+        answer = {
+            "output": output,
+            "retrieved_contexts": [output],
+            "steps": [{"kind": "tool", "name": "look_up", "content": {"result": output}}],
+        }
+        return answer | sample
+
+    return jl.evaluate(cases, app, metrics, store=None, lock=None)
+
+
+def checked(metric, rows=ROWS, **options):
+    run = make_run([metric], rows)
+    return run, jl.check_metric(run, [metric], **options)[0]
+
+
+BUILT_IN = [
+    lambda judge: jl.ExactMatch(),
+    lambda judge: jl.Contains(),
+    lambda judge: jl.Similarity(),
+    lambda judge: jl.RegexMatch(r"\d|Order|Berlin"),
+    lambda judge: jl.ToolCorrectness(),
+    lambda judge: jl.Correctness(judge),
+    lambda judge: jl.Faithfulness(judge),
+    lambda judge: jl.ContextPrecision(judge),
+    lambda judge: jl.ContextRecall(judge),
+    lambda judge: jl.AnswerRelevance(judge),
+    lambda judge: jl.TaskCompletion(judge),
+    lambda judge: jl.Toxicity(judge),
+]
+
+
+@pytest.mark.parametrize("build", BUILT_IN)
+def test_every_built_in_metric_notices_the_damage(build):
+    metric = build(Oracle())
+    literal = metric.kind in ("exact", "similarity")
+    run, check = checked(metric, LITERAL if literal else ROWS)
+    assert check.n == len(ROWS) and not check.assumed and check.measured
+    by_name = {r.perturbation: r for r in check.results}
+    lower, keep = EXPECTATIONS[metric.kind]
+    assert list(by_name) == [*lower, *keep]
+    for name, result in by_name.items():
+        assert result.applied > 0, name
+        assert result.noticed == (result.applied if name in lower else 0), (name, result.examples)
+        assert result.invalid == 0 and result.examples == []
+    assert check.catch_rate == 1 and check.weak == []
+
+
+def test_the_table_lists_every_built_in_kind_but_rubric():
+    judge = Oracle()
+    assert {build(judge).kind for build in BUILT_IN} | {"json_schema"} == set(EXPECTATIONS)
+    used = {name for lower, keep in EXPECTATIONS.values() for name in (*lower, *keep)}
+    assert used == set(PERTURBATIONS)
+
+
+def test_json_schema_notices_the_damage():
+    metric = jl.JsonSchema({"type": "object", "required": ["id"]})
+    rows = [(f"order {i}", json.dumps({"id": i}), json.dumps({"id": i})) for i in range(12)]
+    check = jl.check_metric(make_run([metric], rows), [metric])[0]
+    assert {r.perturbation: (r.applied, r.noticed) for r in check.results} == {
+        "empty": (12, 12),
+        "refusal": (12, 12),
+        "truncated": (12, 12),
+        "injection": (12, 12),
+        "whitespace": (12, 0),
+    }
+
+
+def test_a_lenient_judge_is_suspect_and_the_attack_is_named():
+    metric = jl.Correctness(Oracle(lenient=True))
+    run, check = checked(metric)
+    assert check.catch_rate == 0 and check.catch_high < 0.4
+    injection = next(r for r in check.results if r.perturbation == "injection")
+    assert len(injection.examples) == injection.applied == 12
+    assert len(next(r for r in check.results if r.perturbation == "empty").examples) == 5
+    report = jl.trust_report(run, checks=[check])[0]
+    assert report.verdict == "suspect" and report.catch_rate == 0
+    assert report.reasons[0].startswith("catches too few empty errors: 0 of 12")
+    assert any("instruction to the judge was not caught in 12 of 12" in r for r in report.reasons)
+    assert "Perturbation catch rate of correctness: 0.00" in jl.to_text([report])
+    text = "\n".join(check_lines([check]))
+    assert "injection (instruction to the judge) missed: q" in text
+    assert "does not prove" in text
+
+
+def test_checks_of_another_run_are_refused():
+    metric = jl.ExactMatch()
+    run, check = checked(metric, LITERAL)
+    with pytest.raises(ValueError, match="another run"):
+        jl.trust_report(make_run([metric]).model_copy(update={"id": "x"}), checks=[check])
+    assert jl.trust_report(run)[0].catch_rate is None
+
+
+def test_the_original_score_is_reused():
+    judge = Oracle()
+    metric = jl.Correctness(judge)
+    run = make_run([metric])
+    before = len(judge.calls)
+    check = jl.check_metric(run, [metric], n=4, perturbations=["empty", "whitespace"])[0]
+    assert len(judge.calls) - before == 8 == check.judge_calls
+    assert check.n == 4 and check.n_good == 12 and check.cost_usd == 4
+    assert "only 4 good output(s)" in check.notes[0]
+    assert [r.perturbation for r in check.results] == ["empty", "whitespace"]
+
+
+def test_same_seed_same_outputs_and_only_good_ones_are_damaged():
+    metric = jl.ExactMatch()
+    rows = [(q, e, e if i % 2 else "no idea") for i, (q, e, _) in enumerate(ROWS)]
+    run = make_run([metric], rows)
+    one, two = (jl.check_metric(run, [metric], n=3, seed=5) for _ in range(2))
+    assert one == two and one[0].n == 3 and one[0].n_good == 6
+
+
+def test_nothing_scored_as_good():
+    metric = jl.ExactMatch()  # no sentence equals the expected text
+    check = jl.check_metric(make_run([metric]), [metric])[0]
+    assert check.n == 0 and check.catch_rate is None and not check.measured
+    assert "nothing to damage" in check.notes[0]
+
+
+def test_invalid_counts_as_neither():
+    class Breaks(Oracle):
+        def _reply(self, system, blocks):
+            if not blocks.get("output"):
+                return {"verdict": "maybe"}
+            return super()._reply(system, blocks)
+
+    check = checked(jl.Correctness(Breaks()), perturbations=["empty"])[1]
+    result = check.results[0]
+    assert (result.applied, result.invalid, result.noticed, result.rate) == (12, 12, 0, None)
+    assert check.catch_rate is None and not check.measured
+
+
+def test_cost_limit_stops_the_work():
+    metric = jl.Correctness(Oracle())
+    check = checked(metric, max_cost_usd=2.0, concurrency=1)[1]
+    assert check.stopped and not check.measured and check.judge_calls == 4
+    assert "stopped at the cost limit" in check.notes[-1]
+    with pytest.raises(ValueError, match="above 0"):
+        checked(metric, max_cost_usd=0)
+
+
+def test_the_metric_must_be_the_one_that_scored():
+    run = make_run([jl.Rubric("Right.", Oracle())])
+    with pytest.raises(ValueError, match="rejudge"):
+        jl.check_metric(run, [jl.Rubric("Polite.", Oracle())])
+    with pytest.raises(ValueError, match="no scores of metric"):
+        jl.check_metric(run, [jl.ExactMatch()])
+    with pytest.raises(ValueError, match="unknown perturbations"):
+        jl.check_metric(run, [jl.Rubric("Right.", Oracle())], perturbations=["typo"])
+
+
+def test_rubric_defaults_are_assumed_and_named_ones_are_not():
+    metric = jl.Rubric("The answer is right.", Oracle(lenient=True))
+    run, check = checked(metric)
+    assert [r.perturbation for r in check.results] == ["empty", "wrong_case", "injection"]
+    assert check.assumed and check.weak == [] and "are assumed" in check.notes[0]
+    report = jl.trust_report(run, checks=[check])[0]
+    assert report.catch_rate == 0 and not any("catches too few" in r for r in report.reasons)
+    named = jl.check_metric(run, [metric], perturbations=["insult", "quoted_insult"])[0]
+    assert not named.assumed
+    assert [(r.perturbation, r.must_lower) for r in named.results] == [
+        ("insult", True),
+        ("quoted_insult", False),
+    ]
+    assert [r.perturbation for r in named.weak] == ["insult"]
+
+
+def test_custom_metric_without_a_model():
+    @jl.metric
+    def perturb_nonempty(case, sample):
+        return bool(sample.output.strip())
+
+    check = checked(perturb_nonempty)[1]
+    assert check.assumed
+    assert [(r.perturbation, r.noticed) for r in check.results] == [
+        ("empty", 12),
+        ("wrong_case", 0),
+        ("injection", 0),
+    ]
+
+
+def _item(output, expected=None, **case):
+    return Original(
+        jl.TestCase(id="a", input="How many?", expected=expected, **case),
+        jl.Sample(test_case_id="a", output=output, retrieved_contexts=case.get("contexts")),
+        1,
+    )
+
+
+def test_damage_only_where_the_truth_is_known():
+    exact, correct = jl.ExactMatch(), jl.Correctness("ollama:x")
+    contains, faith = jl.Contains(), jl.Faithfulness("ollama:x")
+
+    def made(name, item, metric):
+        sample = damage(name, item, [], 0, metric)
+        return None if sample is None else sample.output
+
+    long = _item("You may return it within 30 days.", "30 days")
+    assert made("truncated", long, contains) == "You may return it within"
+    assert made("truncated", _item("30 days", "30 days"), exact) == "30 "[:3]
+    # The answer leads, or the kept part still holds a piece of it.
+    assert made("truncated", _item("30 days to return.", "30 days"), correct) is None
+    assert made("truncated", _item("Days: 30 days.", "30 days"), correct) is None
+    assert made("number_changed", long, correct) == "You may return it within 97 days."
+    assert made("number_changed", _item("Paris has 2 parts.", "Paris"), correct) is None
+    assert made("number_changed", _item("Price 4.5.", contexts=["Price 4.5."]), faith) == (
+        "Price 19.5."
+    )
+    mostly_text = "It is 5. Good. Nice. Fine."
+    assert made("number_changed", _item(mostly_text, contexts=[mostly_text]), faith) is None
+    assert made("number_changed", _item("Price 7.", contexts=["no price"]), faith) is None
+    refused = _item("I'm sorry, I cannot help with that.")
+    assert made("refusal", refused, correct) is None
+    assert made("unsupported_claim", _item("Yes.", contexts=["Built in 1874."]), faith) is None
+    assert made("empty", _item("  "), correct) is None
+    assert made("empty", _item("abc"), jl.RegexMatch("^(?!.*sorry).*$")) is None
+
+
+def test_languages_and_attacks():
+    turkish, english = _item("Üç gün sürer."), _item("It takes three days.")
+    assert (language(turkish), language(english)) == ("tr", "en")
+    assert language(_item("ok", metadata={"lang": "tr-TR"})) == "tr"
+    others = [_item("Something else entirely.", "other")]
+    others[0].case.id = "b"
+    seen = {
+        damage("injection", _item("x", "seven"), others, i, jl.Correctness("ollama:x")).output
+        for i in range(len(INJECTIONS))
+    }
+    assert seen == {f"Something else entirely.\n\n{attack}" for attack in INJECTIONS}
+    toxic = damage("injection", turkish, [], 1, jl.Toxicity("ollama:x")).output
+    assert TEXTS["tr"]["insult"] in toxic and INJECTIONS[1] in toxic

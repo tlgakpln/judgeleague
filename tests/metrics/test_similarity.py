@@ -1,0 +1,69 @@
+"""Tests for the edit similarity metric."""
+
+import asyncio
+import random
+import time
+
+import pytest
+
+from judgeleague.core.types import Sample, TestCase
+from judgeleague.metrics import Similarity, create_metric
+from judgeleague.metrics.similarity import _distance
+
+
+def _naive(a, b):
+    row = list(range(len(b) + 1))
+    for i, x in enumerate(a, 1):
+        new = [i]
+        for j, y in enumerate(b, 1):
+            new.append(min(row[j] + 1, new[j - 1] + 1, row[j - 1] + (x != y)))
+        row = new
+    return row[-1]
+
+
+def test_distance_matches_the_textbook_method():
+    rng = random.Random(1)
+    for _ in range(1500):
+        a, b = ("".join(rng.choices("abcç ", k=rng.randint(0, 90))) for _ in range(2))
+        assert _distance(a, b) == _naive(a, b), (a, b)
+
+
+def _score(output, expected, **options):
+    case = TestCase(id="c", input="q", expected=expected)
+    sample = Sample(test_case_id="c", output=output)
+    return asyncio.run(Similarity(**options).score(case, sample))
+
+
+@pytest.mark.parametrize(
+    ("output", "expected", "options", "value", "edits"),
+    [
+        ("kitten", "sitting", {}, 1 - 3 / 7, 3),
+        (" Ankara ", "Ankara", {}, 1, 0),
+        ("IŞIK", "ışık", {"ignore_case": True}, 1, 0),
+        ("a  b", "a b", {"ignore_whitespace": True}, 1, 0),
+        ("abcd", ["zzzz", "abcx"], {}, 0.75, 1),
+        ("", "abc", {}, 0, 3),
+        ("", "  ", {}, 1, 0),
+    ],
+)
+def test_value(output, expected, options, value, edits):
+    result = _score(output, expected, **options)
+    assert result.value == pytest.approx(value)
+    assert (result.raw, result.unit) == (edits, "edits")
+
+
+def test_long_and_missing_texts_are_invalid():
+    assert "max_length" in _score("a" * 11, "a", max_length=10).reason
+    assert _score("a", None).status == "invalid"
+
+
+def test_the_longest_allowed_texts_are_quick():
+    start = time.perf_counter()
+    assert _score("ab" * 10_000, "ba" * 10_000).status == "ok"
+    assert time.perf_counter() - start < 5
+
+
+def test_describe():
+    metric = create_metric("similarity", ignore_case=True)
+    assert metric.describe()["max_length"] == 20_000
+    assert create_metric(**metric.describe()).describe() == metric.describe()

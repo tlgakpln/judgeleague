@@ -1,0 +1,19 @@
+{
+  "id": "msg_01ABC",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-x-20260101",
+  "content": [
+    {"type": "thinking", "thinking": "", "signature": "sig"},
+    {"type": "text", "text": "Mer"},
+    {"type": "text", "text": "haba!"}
+  ],
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "usage": {
+    "input_tokens": 10,
+    "cache_creation_input_tokens": 5,
+    "cache_read_input_tokens": 100,
+    "output_tokens": 7
+  }
+}

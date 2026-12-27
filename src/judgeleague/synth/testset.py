@@ -23,17 +23,13 @@ if TYPE_CHECKING:
     from judgeleague.providers.base import Provider
 
 DUPLICATE_OVERLAP = 0.8  # shared words / all words of two questions (Jaccard)
-# Wording that only makes sense with the document at hand, in English and Turkish.
+# Wording that only makes sense with the document at hand, in English.
 _NEEDS_DOCUMENT = re.compile(
     r"\b(?:this|the (?:given|above|following|provided)) "
     r"(?:text|passage|document|excerpt|section|paragraph|article|context)\b"
     r"|\b(?:in|from|according to|based on) the (?:text|passage|excerpt|section|paragraph|context)\b"
     r"|\b(?:mentioned|described|listed|shown|stated) (?:above|below|earlier)\b"
-    r"|\b(?:text|passage|section|table|list) (?:above|below)\b|\babove-mentioned\b"
-    r"|\b(?:yukarıda(?:ki)?|aşağıda(?:ki)?)\b"
-    r"|\b(?:metinde|parçada|paragrafta|pasajda)(?:ki)?\b"
-    r"|\b(?:metne|parçaya|paragrafa|pasaja|belgeye) göre\b"
-    r"|\b(?:bu|verilen) (?:metin|metn|parça|bölüm|paragraf|pasaj|belge)\w*",
+    r"|\b(?:text|passage|section|table|list) (?:above|below)\b|\babove-mentioned\b",
     re.IGNORECASE,
 )
 

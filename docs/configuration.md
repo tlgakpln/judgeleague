@@ -119,13 +119,13 @@ There are no metric weights and no combined score, on purpose.
 | `json_schema` | `schema`, `allow_fence` | no |
 | `similarity` | `ignore_case`, `ignore_whitespace`, `max_length` (edit distance, not meaning) | no |
 | `tool_correctness` | `check_arguments`, `ordered`, `allow_extra` | no |
-| `correctness` | `lang: en` or `tr`, `judge_params` | yes |
+| `correctness` | `lang`, `judge_params` | yes |
 | `rubric` | `criteria`, `scale: binary` or `1-5`, `examples`, `include_steps`, `lang`, `judge_params` | yes |
 
 `regex` and the `pattern` keywords of `json_schema` stop after 1 second and give an invalid
 score. A schema that combines `patternProperties` with `unevaluatedProperties` is refused.
 
-The Turkish judge prompts are not yet validated against human labels.
+The judge prompts are in English. How well a judge handles other languages is not measured.
 RAG, agent and safety kinds (`faithfulness`, `toxicity` and others): [metrics.md](metrics.md).
 
 ## Custom metrics
@@ -168,7 +168,7 @@ is something to compare with.
 ## Synthetic test sets from documents
 
 ```console
-$ judgeleague synth handbook.md faq.txt --provider ollama:gemma4:e4b --n 20 --lang tr --out testset.jsonl
+$ judgeleague synth handbook.md faq.txt --provider ollama:gemma4:e4b --n 20 --out testset.jsonl
 ```
 
 A model writes one question, its answer and a supporting quote for each drawn passage of the
@@ -178,7 +178,7 @@ A model writes one question, its answer and a supporting quote for each drawn pa
 |---|---|
 | `--provider` | `kind:model`, or a name under `providers` in `--config` (default `judgeleague.yaml`). |
 | `--n`, `--seed`, `--chunk-size` | Test cases wanted (20), which passages are drawn, characters per passage (1500). |
-| `--lang` | Language of the prompts and questions: `en` or `tr` (not yet validated). |
+| `--lang` | Language of the prompts and questions; `en` is built in. |
 | `--out` | New `.jsonl`, `.csv` or `.yaml` file, default `testset.jsonl`; never overwritten. |
 | `--no-verify` | Skip the second answer and its comparison (two calls per question). |
 | `--max-cost` | Stop at this cost in USD; what was made is written and the exit code is 3. |

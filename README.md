@@ -225,7 +225,8 @@ All of them have users and a community. JudgeLeague is new.
 - **It measures; it does not certify safety.** Zero violations in a test set is not "safe".
 - **No vision, voice or robot metrics yet.** A judge can be shown image and audio attachments,
   but no metric for them has been validated.
-- **The Turkish judge prompts are not validated against human labels.**
+- **Judge prompts are in English.** How well a judge handles other languages is not measured;
+  `calibrate` shows it on your data.
 - **Langfuse reading is not tested against a server**, only against the response models of its
   Python client.
 - Only a few RAG, agent and safety metrics. No multi-turn or trajectory metrics. No red teaming.

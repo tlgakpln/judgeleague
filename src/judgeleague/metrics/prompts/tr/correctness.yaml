@@ -1,8 +1,0 @@
-version: "1"
-task: |
-  Görev: çıktının referans cevapla aynı cevabı verip vermediğine karar ver.
-  Kabul edilen cevaplar "reference answer" adlı bloklardadır; herhangi biriyle örtüşmesi yeterlidir. Yanlış olduklarını düşünsen bile değerlendirmeyi onlara göre yap.
-
-  Karar:
-  - "pass": çıktı özünde aynı cevabı veriyor. Farklı sözcükler, dil veya biçim, eşdeğer bir birim ve doğru ek ayrıntılar sorun değildir.
-  - "fail": cevap farklı, hiç verilmemiş ya da yalnızca kısmen verilmiş; çıktının başka bir yerinde bununla çelişiliyor ya da birini seçmeden birkaç olasılık sıralanıyor.

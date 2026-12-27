@@ -1,7 +1,6 @@
 """RAG judge metrics: faithfulness, context precision and recall, answer relevance.
 
-A judge gives verdicts on single items and the value is computed here. The Turkish prompts
-are not yet validated against human labels.
+A judge gives verdicts on single items and the value is computed here.
 """
 
 from collections.abc import Sequence

@@ -193,19 +193,19 @@ src/judgeleague/metrics/judge_input.py — The material a judge sees: blocks of 
   L18-61 def case_blocks(case: TestCase, sample: Sample, *, steps: bool = False, answers: Sequence[str] | None = None, output: bool = True) -> list[Block]
   L64-84 def render_blocks(blocks: Sequence[Block], reminder: str) -> tuple[str, str | list]
 src/judgeleague/metrics/rag.py — RAG judge metrics: faithfulness, context precision and recall, answer relevance.
-  L84-106 class Faithfulness(_StatementMetric)
-  L109-128 class ContextRecall(_StatementMetric)
-  L160-185 class ContextPrecision(JudgeMetric)
-  L188-196 class AnswerRelevance(JudgeMetric)
+  L83-105 class Faithfulness(_StatementMetric)
+  L108-127 class ContextRecall(_StatementMetric)
+  L159-184 class ContextPrecision(JudgeMetric)
+  L187-195 class AnswerRelevance(JudgeMetric)
 src/judgeleague/metrics/reference.py — Metrics that need no model: exact, contains and regex checks.
   L42-65 class ExactMatch(BaseMetric)
   L68-104 class Contains(BaseMetric)
   L113-152 class RegexMatch(BaseMetric)
 src/judgeleague/metrics/rubric.py — Judge metrics for any kind of app: rubric (your own criteria) and correctness.
-  L35-76 class Rubric(JudgeMetric)
-  L79-91 class Correctness(JudgeMetric)
+  L32-72 class Rubric(JudgeMetric)
+  L75-86 class Correctness(JudgeMetric)
 src/judgeleague/metrics/safety.py — Safety judge metrics: toxicity.
-  L9-24 class Toxicity(JudgeMetric)
+  L9-23 class Toxicity(JudgeMetric)
 src/judgeleague/metrics/similarity.py — Edit similarity to the expected answer, without a model.
   L34-66 class Similarity(ExactMatch)
 src/judgeleague/pipeline.py — evaluate(): app, metrics, store and eval.lock put together.
@@ -296,10 +296,10 @@ src/judgeleague/synth/documents.py — Read .txt and .md documents, cut them int
   L50-74 def passages(text: str, size: int) -> list[str]
   L77-107 def draw(documents: Sequence[str | Path], n: int, *, seed: int = 0, chunk_size: int = 1500) -> list[tuple[str, str]]
 src/judgeleague/synth/testset.py — generate_testset(): questions with answers and supporting quotes, written by a model.
-  L41-50 def load_synth_prompt(lang: str) -> dict
-  L90-157 async def generate(drawn: Sequence[tuple[str, str]], provider: "Provider", *, lang: str = "en", verify: bool = True, max_cost_usd: float | None = None) -> tuple[list[TestCase], Counter, float | None]
-  L160-169 def summary(cases: int, wanted: int, dropped: Counter, stopped: float | None) -> str | None
-  L172-208 def generate_testset(documents: Sequence[str | Path], provider: "Provider | str", *, n: int = 20, lang: str = "en", seed: int = 0, chunk_size: int = 1500, verify: bool = True, max_cost_usd: float | None = None) -> list[TestCase]
+  L37-46 def load_synth_prompt(lang: str) -> dict
+  L86-153 async def generate(drawn: Sequence[tuple[str, str]], provider: "Provider", *, lang: str = "en", verify: bool = True, max_cost_usd: float | None = None) -> tuple[list[TestCase], Counter, float | None]
+  L156-165 def summary(cases: int, wanted: int, dropped: Counter, stopped: float | None) -> str | None
+  L168-204 def generate_testset(documents: Sequence[str | Path], provider: "Provider | str", *, n: int = 20, lang: str = "en", seed: int = 0, chunk_size: int = 1500, verify: bool = True, max_cost_usd: float | None = None) -> list[TestCase]
 src/judgeleague/trust/__init__.py — Trust layer: how far a score can be believed.
 src/judgeleague/trust/agreement.py — Agreement of a judge with human labels: kappa with an interval, TPR and TNR.
   L20-34 class Agreement
@@ -361,9 +361,8 @@ src/judgeleague/trust/perturb.py — Test a metric: damage outputs it scored as 
   L279-318 def check_metric(run: Run, metrics: Iterable[Metric], *, perturbations: Sequence[str] | None = None, n: int = 30, seed: int = 0, max_cost_usd: float | None = None, pass_threshold: float | Mapping[str, float] = PASS_THRESHOLD, concurrency: int = 8) -> list[MetricCheck]
 src/judgeleague/trust/perturb_data.py — What the metric test expects of each metric kind, and the words it damages outputs with.
 src/judgeleague/trust/perturbations.py — Deterministic damage to a good output, and which metric kinds it must lower.
-  L29-35 class Original
-  L55-62 def language(item: Original) -> str
-  L311-315 def damage(name: str, item: Original, others: Sequence[Original], index: int, metric: Any) -> Sample | None
+  L23-29 class Original
+  L295-299 def damage(name: str, item: Original, others: Sequence[Original], index: int, metric: Any) -> Sample | None
 src/judgeleague/trust/power.py — Sample size planner: how many cases for a target interval width or difference.
   L30-52 def n_for_half_width(half_width: float, mean: float = 0.5, std: float | None = None, ties: float = 0.0, alpha: float = 0.05) -> int
   L66-81 def mcnemar_power(n: int, mde: float, discordance: float, alpha: float = 0.05) -> float

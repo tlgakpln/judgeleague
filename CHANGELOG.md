@@ -6,6 +6,12 @@ release with a `DeprecationWarning`.
 
 ## [Unreleased]
 
+### Removed
+
+- The Turkish (`lang: tr`) judge, generation and damage texts. Judge prompts are English; `lang`
+  stays for prompts in other languages. The fixed judge drift questions are now all English, so
+  the first run after upgrading may report judge drift.
+
 ## [0.1.0] - 2026-12-27
 
 The first release.

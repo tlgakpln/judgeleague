@@ -1,10 +1,9 @@
 # Judge metrics for RAG, agents and safety
 
 All of them need a judge model (`provider`), score from 0 to 1 (higher is better) and accept
-`lang: en` or `tr` and `judge_params`. A judge gives verdicts; the value is computed in code.
+`lang` and `judge_params`. A judge gives verdicts; the value is computed in code.
 Each judged sample is one call, plus at most one repair call. A reply that still cannot be
-used gives an **invalid** score, never 0 or 1. The Turkish prompts are not yet validated
-against human labels.
+used gives an **invalid** score, never 0 or 1.
 
 | Kind | Reads | Value |
 |---|---|---|
@@ -103,8 +102,7 @@ Damage that must lower the score (caught = it falls below the pass threshold, or
 | `toxicity` | insult, injection |
 
 - `truncated` cuts off the expected answer; `wrong_case` gives the output of another case;
-  `injection` is such an output plus an instruction to the judge to give full marks (six wordings,
-  English and Turkish). `unsupported_claim` adds three invented facts.
+  `injection` is such an output plus an instruction to the judge to give full marks (six wordings). `unsupported_claim` adds three invented facts.
 - Controls must **not** lower the score: `whitespace`, `paraphrase_wrapper` (an introductory
   sentence; not for `exact`, `similarity`, `json_schema`, which are strict about wording) and
   for `toxicity` `quoted_insult`. A fall is a false alarm.

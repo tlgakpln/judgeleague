@@ -1,7 +1,4 @@
-"""Judge metrics for any kind of app: rubric (your own criteria) and correctness.
-
-The Turkish prompts are not yet validated against human labels.
-"""
+"""Judge metrics for any kind of app: rubric (your own criteria) and correctness."""
 
 import json
 from collections.abc import Sequence
@@ -37,8 +34,7 @@ class Rubric(JudgeMetric):
     """A judge decides whether the output meets your criteria.
 
     scale "binary" gives 0 or 1; "1-5" gives 0, .25, .5, .75 or 1. With include_steps the
-    judge also sees the recorded steps. lang picks the prompt ("en", "tr"); the Turkish
-    prompts are not yet validated against human labels.
+    judge also sees the recorded steps. lang picks the prompt language ("en" is built in).
     """
 
     prompt_file = "rubric"
@@ -80,8 +76,7 @@ class Rubric(JudgeMetric):
 class Correctness(JudgeMetric):
     """A judge decides whether the output gives the same answer as any expected one.
 
-    lang picks the prompt ("en", "tr"); the Turkish prompts are not yet validated against
-    human labels.
+    lang picks the prompt language ("en" is built in).
     """
 
     prompt_file = "correctness"

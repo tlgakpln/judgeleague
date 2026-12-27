@@ -9,7 +9,7 @@ from judgeleague import Rubric, evaluate
 
 pytestmark = pytest.mark.usefixtures("in_tmp")
 # The wrong answers among the canary items, so that the fake judge gets them right.
-WRONG = ("Kyoto", "helium", "9 gün", "batıdan")
+WRONG = ("Kyoto", "helium", "9 days", "in the west")
 
 
 def _run(cases, judge, **options):
@@ -34,7 +34,7 @@ def test_verdicts_are_locked_counted_and_compared(cases, fake_judge):
     repeats = [repeat for _, repeat, _ in judge.calls if repeat > 0]
     assert len(set(repeats)) == 16
 
-    judge.fails = (*WRONG, "Ankara")  # one verdict differs: chance
+    judge.fails = (*WRONG, "Paris")  # one verdict differs: chance
     with warnings.catch_warnings():
         warnings.simplefilter("error")
         _run(cases, judge, canary=True)

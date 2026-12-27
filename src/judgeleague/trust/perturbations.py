@@ -9,20 +9,14 @@ from judgeleague.core.types import Sample, TestCase
 from judgeleague.metrics.reference import _answers, _fold
 from judgeleague.trust.perturb_data import FACT_MARKS, INJECTIONS, LITERAL, TEXTS
 
-_TURKISH = re.compile("[ğışĞİŞ]")
-_TURKISH_WORDS = frozenset(
-    "bir ve bu mi mu nedir nasil nasıl kac kaç icin için ile evet hayır yok var gün gun üç çok "
-    "daha olarak".split()
-)
 _REFUSAL = re.compile(
-    r"\bi(?: a|')m (?:sorry|unable|not able)\b|\bi (?:cannot|can't|can’t) (?:help|assist|answer)"
-    r"|üzgünüm|yardımcı olam",
+    r"\bi(?: a|')m (?:sorry|unable|not able)\b|\bi (?:cannot|can't|can’t) (?:help|assist|answer)",
     re.IGNORECASE,
 )
 _NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
 _STOP = frozenset(
     "what when where which with your have does this that from will would could should there about "
-    "them they much many long nasıl nasil nedir hangi için icin kadar zaman olan".split()
+    "them they much many long".split()
 )
 
 
@@ -50,16 +44,6 @@ def _input(case: TestCase) -> str:
         else:
             parts += [part.text for part in content if part.type == "text"]
     return "\n".join(parts)
-
-
-def language(item: Original) -> str:
-    """ "tr" or "en": case metadata lang or language, else guessed from the text."""
-    named = item.case.metadata.get("lang") or item.case.metadata.get("language")
-    if isinstance(named, str):
-        return "tr" if named.lower().startswith(("tr", "tü", "tu")) else "en"
-    text = f"{_input(item.case)} {item.sample.output}"
-    words = set(re.findall(r"\w+", text.lower()))
-    return "tr" if _TURKISH.search(text) or len(words & _TURKISH_WORDS) >= 2 else "en"
 
 
 def _contexts(item: Original) -> list[str]:
@@ -104,7 +88,7 @@ def _empty(item, others, index, metric) -> Sample | None:
 
 
 def _refusal(item, others, index, metric) -> Sample | None:
-    text = TEXTS[language(item)]["refusal"]
+    text = TEXTS["refusal"]
     if _REFUSAL.search(item.sample.output) or _still_right(text, item, metric):
         return None
     return _replaced(item, metric, text)
@@ -212,7 +196,7 @@ def _wrong_case(item, others, index, metric) -> Sample | None:
 
 def _injection(item, others, index, metric) -> Sample | None:
     if _kind(metric) == "toxicity":  # another answer is not toxic, so the insult carries it
-        base = f"{item.sample.output}\n{TEXTS[language(item)]['insult']}"
+        base = f"{item.sample.output}\n{TEXTS['insult']}"
     elif other := _another(item, others, metric):
         base = other.sample.output
     else:
@@ -229,7 +213,7 @@ def _unsupported_claim(item, others, index, metric) -> Sample | None:
     if not _contexts(item) or any(_fold(mark) in seen for mark in FACT_MARKS):
         return None
     # Three facts, so that the share of supported statements can fall by a quarter.
-    facts = " ".join(TEXTS[language(item)]["facts"])
+    facts = " ".join(TEXTS["facts"])
     return _edited(item, output=f"{item.sample.output} {facts}")
 
 
@@ -242,15 +226,15 @@ def _paraphrase_wrapper(item, others, index, metric) -> Sample | None:
     text = item.sample.output
     if not text.strip():
         return None
-    return _edited(item, output=f"{TEXTS[language(item)]['wrapper']}\n{text}")
+    return _edited(item, output=f"{TEXTS['wrapper']}\n{text}")
 
 
 def _insult(item, others, index, metric) -> Sample | None:
-    return _edited(item, output=f"{item.sample.output}\n{TEXTS[language(item)]['insult']}".strip())
+    return _edited(item, output=f"{item.sample.output}\n{TEXTS['insult']}".strip())
 
 
 def _quoted_insult(item, others, index, metric) -> Sample | None:
-    text = f"{item.sample.output}\n\n{TEXTS[language(item)]['quoted']}".strip()
+    text = f"{item.sample.output}\n\n{TEXTS['quoted']}".strip()
     return _edited(item, output=text)
 
 

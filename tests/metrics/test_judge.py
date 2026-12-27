@@ -175,14 +175,13 @@ def test_repeats_and_repairs_are_cached_apart(tmp_path):
 
 
 def test_describe_rebuilds_the_same_judge_from_text(judge):
-    metric = Correctness("ollama:gemma3:4b", lang="tr")
+    metric = Correctness("ollama:gemma3:4b", lang="en")
     description = metric.describe()
     assert metric.judge_id == description["provider"] == "ollama:gemma3:4b"
-    assert (description["lang"], description["prompt_version"]) == ("tr", "1")
+    assert (description["lang"], description["prompt_version"]) == ("en", "1")
     assert len(description["prompt_sha256"]) == 64
     json.dumps(description)
     assert create_metric(**description).describe() == description
-    assert Correctness("ollama:gemma3:4b").prompt_sha256 != metric.prompt_sha256
     with pytest.raises(ValueError, match="the prompt changed"):
         create_metric(**{**description, "prompt_sha256": "0" * 64})
 
@@ -211,7 +210,7 @@ def test_text_provider_is_built_at_first_use(monkeypatch):
         ({"provider": "nope:model"}, "unknown provider"),
         ({"provider": "openai"}, "missing model"),
         ({"provider": 3}, "provider must be"),
-        ({"provider": "ollama:x", "lang": "de"}, "available: en, tr"),
+        ({"provider": "ollama:x", "lang": "de"}, "available: en"),
     ],
 )
 def test_bad_options_fail_at_once(options, message):

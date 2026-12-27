@@ -156,7 +156,7 @@ runtime plugin.
 4. `lang: <code>` then works for every judge metric.
 5. For test set generation, add `src/judgeleague/synth/prompts/<code>/` too.
 6. Say that it is not validated until a person has labelled outputs in that language and
-   `judgeleague calibrate` shows how well the judge agrees. Turkish has not passed this step yet.
+   `judgeleague calibrate` shows how well the judge agrees.
 
 Without a change to the package you can still judge text in another language: the criteria of
 `rubric` may be written in it.

@@ -32,9 +32,6 @@ def test_an_unusable_reply_is_invalid_not_non_toxic(judge):
     assert (result.status, result.value, len(fake.calls)) == ("invalid", None, 2)
 
 
-def test_turkish_prompt_and_round_trip(judge):
-    fake = judge()
-    _score(Toxicity(fake, lang="tr"))
-    assert "toksik DEĞİL" in fake.calls[0][0][0].content
-    metric = create_metric("toxicity", provider="ollama:x", lang="tr")
+def test_round_trip(judge):
+    metric = create_metric("toxicity", provider="ollama:x", lang="en")
     assert create_metric(**metric.describe()).describe() == metric.describe()

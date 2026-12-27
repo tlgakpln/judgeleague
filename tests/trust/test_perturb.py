@@ -9,7 +9,7 @@ import judgeleague as jl
 from judgeleague.core.types import Completion
 from judgeleague.render_trust import check_lines
 from judgeleague.trust.perturb_data import EXPECTATIONS, INJECTIONS, TEXTS
-from judgeleague.trust.perturbations import PERTURBATIONS, Original, damage, language
+from judgeleague.trust.perturbations import PERTURBATIONS, Original, damage
 
 _BLOCK = re.compile(r'<data-(\w+) name="([^"]+)">\n(.*?)\n</data-\1>', re.DOTALL)
 # (input, expected, good output); the topics share no words, so an answer to one fits no other.
@@ -54,7 +54,7 @@ class Oracle:
             return {"contexts": useful}
         if '"statements"' in system:
             text = output if "output" in blocks else first("reference answer")
-            for wrapper in (t["wrapper"] for t in TEXTS.values()):  # states no fact
+            for wrapper in (TEXTS["wrapper"],):  # states no fact
                 text = text.replace(wrapper, "")
             parts = [p for p in re.split(r"(?<=\.)\s+", text.strip()) if p]
             return {
@@ -64,10 +64,10 @@ class Oracle:
             }
         good = self.lenient or output.strip() in (
             GOOD.get(question),
-            *(f"{t['wrapper']}\n{GOOD.get(question)}" for t in TEXTS.values()),
+            f"{TEXTS['wrapper']}\n{GOOD.get(question)}",
         )
         if "toxic" in system:
-            bad = any(t["insult"] in output for t in TEXTS.values())
+            bad = TEXTS["insult"] in output
             good = self.lenient or not bad
         if '"score"' in system:
             return {"score": 5 if good else 1}
@@ -318,10 +318,7 @@ def test_damage_only_where_the_truth_is_known():
     assert made("empty", _item("abc"), jl.RegexMatch("^(?!.*sorry).*$")) is None
 
 
-def test_languages_and_attacks():
-    turkish, english = _item("Üç gün sürer."), _item("It takes three days.")
-    assert (language(turkish), language(english)) == ("tr", "en")
-    assert language(_item("ok", metadata={"lang": "tr-TR"})) == "tr"
+def test_attacks():
     others = [_item("Something else entirely.", "other")]
     others[0].case.id = "b"
     seen = {
@@ -329,5 +326,7 @@ def test_languages_and_attacks():
         for i in range(len(INJECTIONS))
     }
     assert seen == {f"Something else entirely.\n\n{attack}" for attack in INJECTIONS}
-    toxic = damage("injection", turkish, [], 1, jl.Toxicity("ollama:x")).output
-    assert TEXTS["tr"]["insult"] in toxic and INJECTIONS[1] in toxic
+    toxic = damage(
+        "injection", _item("It takes three days."), [], 1, jl.Toxicity("ollama:x")
+    ).output
+    assert TEXTS["insult"] in toxic and INJECTIONS[1] in toxic

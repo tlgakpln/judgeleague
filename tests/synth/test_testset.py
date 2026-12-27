@@ -120,7 +120,6 @@ def test_cases_are_complete_and_can_be_saved(tmp_path):
         ({"answer": " "}, "empty answer"),
         ({"question": ""}, "no question"),
         ({"question": "What is high in the text above?"}, "needs the document"),
-        ({"question": "Yukarıdaki metinde hangi kule var?"}, "needs the document"),
         ({"question": "How high is the tower?"}, "3 duplicate question"),
         ({"answer": 5}, "unusable reply"),
     ],
@@ -171,14 +170,8 @@ def test_document_text_stays_inside_the_delimiters():
     assert user.index(f"<data-{code}") < user.index(attack) < user.index(f"</data-{code}>")
 
 
-def test_turkish_prompt_and_unknown_language():
-    writer = Writer()
-
-    generate_testset(TEXTS[:1], writer, n=1, lang="tr")
-
-    assert "Soruyu ve cevabı Türkçe yaz" in writer.calls[0][0].content
-    assert load_synth_prompt("tr")["sha256"] != load_synth_prompt("en")["sha256"]
-    with pytest.raises(ValueError, match="available: en, tr"):
+def test_unknown_language():
+    with pytest.raises(ValueError, match="available: en"):
         load_synth_prompt("de")
 
 
@@ -187,8 +180,6 @@ def test_turkish_prompt_and_unknown_language():
     [
         ("According to the passage, who?", True),
         ("What does this section say?", True),
-        ("Bu metne göre kim?", True),
-        ("Parçada hangi yıl geçiyor?", True),
         ("How high above sea level is Ankara?", False),
         ("Which text editor does the team use?", False),
         ("Belge numarası kaç haneli olur?", False),

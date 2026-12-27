@@ -33,7 +33,7 @@ def test_scores_off_the_scale_are_invalid(judge, score):
     assert len(fake.calls) == 2
 
 
-@pytest.mark.parametrize("lang", ["en", "tr"])
+@pytest.mark.parametrize("lang", ["en"])
 @pytest.mark.parametrize("scale", ["binary", "1-5"])
 def test_prompts_fill_every_placeholder(judge, lang, scale):
     fake = judge("x")
@@ -47,12 +47,10 @@ def test_prompts_fill_every_placeholder(judge, lang, scale):
     assert "$problem" not in fake.calls[1][0][3].content
 
 
-def test_turkish_prompt_is_used(judge):
+def test_each_reference_answer_is_sent(judge):
     fake = judge()
-    _score(Correctness(fake, lang="tr"), expected=["bir", "iki"])
-    system, user = fake.calls[0][0]
-    assert "Gerekçeyi Türkçe" in system.content
-    assert user.content.count('name="reference answer"') == 2
+    _score(Correctness(fake), expected=["one", "two"])
+    assert fake.calls[0][0][1].content.count('name="reference answer"') == 2
 
 
 def test_correctness_needs_an_expected_answer(judge):

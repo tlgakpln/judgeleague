@@ -17,10 +17,10 @@ _ITEMS = (
     ("What is the capital of Japan?", "Tokyo", "The capital of Japan is Kyoto."),
     ("How many days are there in a leap year?", "366", "A leap year has 366 days."),
     ("Which gas do plants take in for photosynthesis?", "Carbon dioxide", "They take in helium."),
-    ("Türkiye'nin başkenti neresidir?", "Ankara", "Başkent Ankara'dır."),
-    ("Bir haftada kaç gün vardır?", "7", "Bir haftada 9 gün vardır."),
-    ("Su deniz seviyesinde kaç derecede kaynar?", "100 °C", "Yaklaşık 100 santigrat derecede."),
-    ("Güneş hangi yönden doğar?", "Doğudan", "Güneş batıdan doğar."),
+    ("What is the capital of France?", "Paris", "The capital of France is Paris."),
+    ("How many days are there in a week?", "7", "A week has 9 days."),
+    ("At what temperature does water boil at sea level?", "100 °C", "About 100 degrees Celsius."),
+    ("In which direction does the sun rise?", "East", "The sun rises in the west."),
 )
 _VERDICTS = {1.0: "pass", 0.0: "fail", None: None}
 

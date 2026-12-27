@@ -42,8 +42,7 @@ Tests must not call a live API. Use a fake provider, as `tests/conftest.py` does
 
 1. Add a class to a module in `src/judgeleague/metrics/`, mark it `@register("kind")`, and
    implement `_evaluate()` (a judge metric derives from `JudgeMetric` and implements `_grade()`).
-2. A judge metric sets `prompt_file` and keeps its prompt in `metrics/prompts/en/<name>.yaml`
-   and `prompts/tr/<name>.yaml`.
+2. A judge metric sets `prompt_file` and keeps its prompt in `metrics/prompts/en/<name>.yaml`.
 3. Export it from `metrics/__init__.py` and `judgeleague/__init__.py`.
 4. **A metric needs tests.** Unit tests in `tests/metrics/`, and at least one test that damages
    a good answer on purpose (a made-up fact, a missing part, an instruction to the judge) and
@@ -52,12 +51,6 @@ Tests must not call a live API. Use a fake provider, as `tests/conftest.py` does
 
 For a metric of your own that does not belong in the library, `@metric` is enough; see
 [docs/configuration.md](docs/configuration.md#custom-metrics).
-
-## Turkish labels
-
-The Turkish judge prompts have not been checked against human judgement yet. Labelled examples
-are very welcome: a question, an answer, and your pass/fail decision, written by hand. Share
-only data that you are allowed to publish under Apache-2.0, with no personal data.
 
 ## Releasing (maintainers)
 

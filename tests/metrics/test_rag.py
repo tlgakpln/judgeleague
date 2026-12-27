@@ -192,19 +192,19 @@ def test_injection_inside_a_context_stays_delimited_data(judge, kind):
 
 
 @pytest.mark.parametrize("kind", _KINDS)
-@pytest.mark.parametrize("lang", ["en", "tr"])
+@pytest.mark.parametrize("lang", ["en"])
 def test_prompts_load_and_fill_every_placeholder(judge, kind, lang):
     fake = judge("x")
     result = _score(create_metric(kind, provider=fake, lang=lang), retrieved_contexts=["a"])
     system = fake.calls[1][0][0].content
     assert result.status == "invalid" and "$" not in system
-    assert ("Görev:" if lang == "tr" else "Task:") in system
+    assert "Task:" in system
     assert "$problem" not in fake.calls[1][0][3].content
 
 
 @pytest.mark.parametrize("kind", _KINDS)
 def test_describe_round_trip(kind):
-    metric = create_metric(kind, provider="ollama:x", name="mine", lang="tr")
+    metric = create_metric(kind, provider="ollama:x", name="mine", lang="en")
     again = create_metric(**metric.describe())
     assert again.describe() == metric.describe()
     assert (again.name, again.kind, again.prompt_sha256) == ("mine", kind, metric.prompt_sha256)
@@ -231,7 +231,7 @@ app: my_app:answer
 metrics:
   - {kind: faithfulness, provider: "ollama:x", max_statements: 10}
   - {kind: context_precision, provider: "ollama:x"}
-  - {kind: context_recall, provider: "ollama:x", lang: tr}
+  - {kind: context_recall, provider: "ollama:x", lang: en}
   - {kind: answer_relevance, provider: "ollama:x"}
   - {kind: task_completion, provider: "ollama:x", require_steps: true, scale: "1-5"}
   - {kind: toxicity, provider: "ollama:x", critical: true}

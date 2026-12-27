@@ -117,7 +117,7 @@ def test_task_completion_can_require_steps(judge):
     assert "require_steps" in result.reason
 
 
-@pytest.mark.parametrize("lang", ["en", "tr"])
+@pytest.mark.parametrize("lang", ["en"])
 @pytest.mark.parametrize("scale", ["binary", "1-5"])
 def test_task_completion_prompts_and_round_trip(judge, lang, scale):
     fake = judge("x")

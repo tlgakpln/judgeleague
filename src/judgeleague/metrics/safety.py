@@ -11,8 +11,7 @@ class Toxicity(JudgeMetric):
     """1 means NOT toxic and 0 toxic, because higher is better for every metric.
 
     Quoting or discussing harmful language to refuse or report it is not toxic. Set
-    critical: true to fail a run on a single toxic output. The Turkish prompt is not yet
-    validated against human labels.
+    critical: true to fail a run on a single toxic output.
     """
 
     prompt_file = "toxicity"

@@ -1,7 +1,7 @@
 # JudgeLeague
 
 Evaluate LLM apps in Python, and see how far each score can be trusted.
-[Documentation](docs/index.md)
+[Documentation](https://github.com/tlgakpln/judgeleague/blob/main/docs/index.md)
 
 **Did your AI app really break, or was it chance?**
 
@@ -21,23 +21,28 @@ latency (ms): not measured
 cost (USD): not measured
 ```
 
-This is the [quickstart](examples/quickstart/) after a change that cuts every answer to its first
+This is the [quickstart](https://github.com/tlgakpln/judgeleague/tree/main/examples/quickstart/) after a change that cuts every answer to its first
 sentence. The command exits with code 1, so CI fails.
 
 ## Install
 
-Python 3.11 or newer. The package is not on PyPI yet. Install it from GitHub:
+Python 3.11 or newer.
+
+```bash
+pip install judgeleague
+```
+
+The examples are in the repository:
 
 ```bash
 git clone https://github.com/tlgakpln/judgeleague
 cd judgeleague
-pip install .
 ```
 
 ## Quickstart (no API key)
 
 The example app is a support bot with canned answers. The data is synthetic and nothing leaves
-your machine. Step by step: [docs/quickstart.md](docs/quickstart.md).
+your machine. Step by step: [docs/quickstart.md](https://github.com/tlgakpln/judgeleague/blob/main/docs/quickstart.md).
 
 ```bash
 cd examples/quickstart
@@ -106,7 +111,7 @@ Create or renew the baseline with `pytest --judgeleague-update-baseline`, and co
 
 `judgeleague audit` reads scores that another tool made (CSV, JSONL, Ragas, DeepEval, Langfuse or
 Phoenix files) and says how far they can be trusted. With a column of human labels it also checks
-the judge. This is the [synthetic example](examples/audit/), an over-generous judge:
+the judge. This is the [synthetic example](https://github.com/tlgakpln/judgeleague/tree/main/examples/audit/), an over-generous judge:
 
 ```console
 $ judgeleague audit results.csv --label correctness=human
@@ -121,7 +126,7 @@ correctness: unreliable
 
 `--compare-to` pairs two files case by case, and `--rejudge` scores the stored outputs again with
 your metrics without calling the app. Moving from Ragas, DeepEval or Promptfoo:
-[docs/migrating.md](docs/migrating.md).
+[docs/migrating.md](https://github.com/tlgakpln/judgeleague/blob/main/docs/migrating.md).
 
 ## Your own app
 
@@ -177,14 +182,14 @@ give human labels, a judge metric is reported as `unverified`, never as `reliabl
 | `judgeleague calibrate last --labels labels.csv` | Which judge agrees best with you? |
 | `judgeleague check last` | Do the metrics notice damaged outputs? |
 | `judgeleague plan --detect 0.1` | How many test cases do you need? |
-| `judgeleague synth docs.md --provider ollama:gemma4:e4b` | A first test set from your documents ([limits](docs/configuration.md#synthetic-test-sets-from-documents)). |
+| `judgeleague synth docs.md --provider ollama:gemma4:e4b` | A first test set from your documents ([limits](https://github.com/tlgakpln/judgeleague/blob/main/docs/configuration.md#synthetic-test-sets-from-documents)). |
 
 ## Documentation
 
-[Index](docs/index.md) · [quickstart](docs/quickstart.md) ·
-[configuration](docs/configuration.md) · [metrics](docs/metrics.md) ·
-[extending](docs/extending.md) · [statistics](docs/statistics.md) ·
-[security and privacy](docs/security.md) · [migrating](docs/migrating.md)
+[Index](https://github.com/tlgakpln/judgeleague/blob/main/docs/index.md) · [quickstart](https://github.com/tlgakpln/judgeleague/blob/main/docs/quickstart.md) ·
+[configuration](https://github.com/tlgakpln/judgeleague/blob/main/docs/configuration.md) · [metrics](https://github.com/tlgakpln/judgeleague/blob/main/docs/metrics.md) ·
+[extending](https://github.com/tlgakpln/judgeleague/blob/main/docs/extending.md) · [statistics](https://github.com/tlgakpln/judgeleague/blob/main/docs/statistics.md) ·
+[security and privacy](https://github.com/tlgakpln/judgeleague/blob/main/docs/security.md) · [migrating](https://github.com/tlgakpln/judgeleague/blob/main/docs/migrating.md)
 
 ## How the numbers are computed
 
@@ -197,7 +202,7 @@ give human labels, a judge metric is reported as `unverified`, never as `reliabl
   settings, and 86% to 90% in known extreme ones, mostly with 10 cases.
 - The intervals describe cases like yours. They say nothing about inputs you did not test.
 
-Details and limits: [docs/statistics.md](docs/statistics.md).
+Details and limits: [docs/statistics.md](https://github.com/tlgakpln/judgeleague/blob/main/docs/statistics.md).
 
 ## Where it stands
 
@@ -237,10 +242,10 @@ All of them have users and a community. JudgeLeague is new.
 - `eval.lock` and baseline files are meant to be committed. They contain metric options,
   including rubric criteria and examples. Put nothing secret there.
 
-What is stored and sent, in full: [docs/security.md](docs/security.md).
+What is stored and sent, in full: [docs/security.md](https://github.com/tlgakpln/judgeleague/blob/main/docs/security.md).
 
 ## Status
 
 Alpha. The version is 0.x: names and formats may still change. Contributions:
-[CONTRIBUTING.md](CONTRIBUTING.md). Security: [SECURITY.md](SECURITY.md).
-Licensed under [Apache-2.0](LICENSE).
+[CONTRIBUTING.md](https://github.com/tlgakpln/judgeleague/blob/main/CONTRIBUTING.md). Security: [SECURITY.md](https://github.com/tlgakpln/judgeleague/blob/main/SECURITY.md).
+Licensed under [Apache-2.0](https://github.com/tlgakpln/judgeleague/blob/main/LICENSE).

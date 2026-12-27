@@ -4,12 +4,17 @@ About five minutes. No API key, and nothing leaves your machine.
 
 ## 1. Install
 
-Python 3.11 or newer. The package is not on PyPI yet, so install it from GitHub:
+Python 3.11 or newer.
+
+```bash
+pip install judgeleague
+```
+
+The examples are in the repository:
 
 ```bash
 git clone https://github.com/tlgakpln/judgeleague
 cd judgeleague
-pip install .
 ```
 
 Check it with `judgeleague --version`.

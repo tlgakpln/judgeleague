@@ -81,7 +81,7 @@ if TYPE_CHECKING:  # for type checkers; at run time __getattr__ loads a name on 
     from judgeleague.trust.perturb import check_metric
     from judgeleague.trust.report import trust_report
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 _MODULES = {
     "AnswerRelevance": "metrics",

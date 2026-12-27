@@ -1,9 +1,37 @@
-# JudgeLeague
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/tlgakpln/judgeleague/main/docs/assets/logo-dark.svg">
+    <img src="https://raw.githubusercontent.com/tlgakpln/judgeleague/main/docs/assets/logo-light.svg" alt="JudgeLeague" width="460">
+  </picture>
+</h1>
 
-Evaluate LLM apps in Python, and see how far each score can be trusted.
-[Documentation](https://github.com/tlgakpln/judgeleague/blob/main/docs/index.md)
+<p align="center">
+  <b>Did your AI app really break, or was it chance?</b><br>
+  Evaluate LLM apps in Python, and see how far each score can be trusted.
+</p>
 
-**Did your AI app really break, or was it chance?**
+<p align="center">
+  <a href="https://pypi.org/project/judgeleague/"><img src="https://img.shields.io/pypi/v/judgeleague?color=5a4387" alt="PyPI version"></a>
+  <a href="https://pypi.org/project/judgeleague/"><img src="https://img.shields.io/pypi/pyversions/judgeleague?color=5a4387" alt="Python versions"></a>
+  <a href="https://github.com/tlgakpln/judgeleague/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/tlgakpln/judgeleague/ci.yml?branch=main&label=CI" alt="CI status"></a>
+  <a href="https://github.com/tlgakpln/judgeleague/blob/main/LICENSE"><img src="https://img.shields.io/github/license/tlgakpln/judgeleague?color=5a4387" alt="License"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/tlgakpln/judgeleague/blob/main/docs/index.md">Documentation</a> ·
+  <a href="https://github.com/tlgakpln/judgeleague/blob/main/docs/quickstart.md">Quickstart</a> ·
+  <a href="https://github.com/tlgakpln/judgeleague/tree/main/examples">Examples</a> ·
+  <a href="https://github.com/tlgakpln/judgeleague/blob/main/CHANGELOG.md">Changelog</a>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/tlgakpln/judgeleague/main/docs/assets/flow-dark.svg">
+    <img src="https://raw.githubusercontent.com/tlgakpln/judgeleague/main/docs/assets/flow-light.svg" alt="Three examples. A change that makes 14 of 30 cases worse: BROKE. A change that makes 2 worse and 1 better: NOT PROVEN, it could be chance. An AI judge that says 0.94 where people say 0.70: UNRELIABLE." width="100%">
+  </picture>
+</p>
+
+The first example in the terminal:
 
 ```console
 $ judgeleague compare judgeleague.baseline.json last

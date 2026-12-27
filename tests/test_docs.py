@@ -19,7 +19,10 @@ PAGES = [
     *ROOT.glob("examples/*/README.md"),
 ]
 PAGES = [p for p in PAGES if p.name not in ("CLAUDE.md", "AGENTS.md", "GEMINI.md", "SETUP.md")]
-REPO = re.compile(r"https://github\.com/tlgakpln/judgeleague/(blob|tree)/main/")
+REPO = re.compile(
+    r"https://(github\.com/tlgakpln/judgeleague/(blob|tree)|raw\.githubusercontent\.com/tlgakpln/judgeleague)/main/"
+)
+LINK = re.compile(r"\]\(([^)\s]+)\)|(?:href|src|srcset)=\"([^\"]+)\"")
 PYTEST_OPTIONS = {"--judgeleague-update-baseline"}
 
 
@@ -44,7 +47,7 @@ def _code(page: Path) -> list[str]:
 
 @pytest.mark.parametrize("page", PAGES, ids=lambda p: p.relative_to(ROOT).as_posix())
 def test_links_and_file_names_exist(page):
-    for target in re.findall(r"\]\(([^)\s]+)\)", _split(page)[0]):
+    for target in (a or b for a, b in LINK.findall(_split(page)[0])):
         if repo := REPO.match(target):  # the README is also the PyPI page: absolute links
             target = os.path.relpath(ROOT / target[repo.end() :], page.parent).replace("\\", "/")
         if "://" in target or target.startswith("mailto:"):

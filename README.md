@@ -131,11 +131,14 @@ def test_text(assert_eval):
     assert_eval("dataset.jsonl", answer, metrics, min_pass_rate=1, pass_threshold=1)
 ```
 
-If the app adds *"We also pay for return shipping."*, the test fails:
+Now let the app invent something: *"You can return it within 30 days. **We also pay for return
+shipping.**"* The document says nothing about shipping, so the test fails and names the case:
 
 ```text
 BELOW MINIMUM PASS RATE: faithfulness needs 1 per case; 1 case(s) miss it: q01 (0/1)
 ```
+
+`q01 (0/1)` means that question q01 passed 0 of 1 runs.
 
 ### Images
 

@@ -6,12 +6,15 @@ release with a `DeprecationWarning`.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-29
+
 ### Added
 
 - `judgeleague serve`: browse the stored runs and compare two of them in a browser. It listens on
   this machine only and changes nothing.
 - `image_faithfulness`: the share of the output's statements that the input images support. Not
   validated against human labels.
+- Examples with text, images and sound in `examples/multimodal`.
 
 ## [0.1.1] - 2026-12-27
 

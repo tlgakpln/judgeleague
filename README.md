@@ -201,6 +201,12 @@ metrics:
 Also: `openai`, `gemini`, `openrouter`, `vllm`, and any server with a compatible API. Until you
 give human labels, a judge metric is reported as `unverified`, never as `reliable`.
 
+API keys come from environment variables, such as `GEMINI_API_KEY`; `.env` files are not read.
+The built-in judge prompts were tried on two Gemini models in December 2026, with 15 hand-made
+cases: `gemini-3.5-flash-lite` judged all 15 as expected, `gemini-3.1-flash-lite` 13 (one wrong
+judgement, one rate-limit error). This shows that the calls work; it does not measure how
+accurate a judge is.
+
 ## More commands
 
 | Command | Answers |
@@ -255,6 +261,7 @@ All of them have users and a community. JudgeLeague is new.
   but no metric for them has been validated.
 - **Judge prompts are in English.** How well a judge handles other languages is not measured;
   `calibrate` shows it on your data.
+- **The `anthropic` and `openai` providers are not tested against the live APIs.**
 - **Langfuse reading is not tested against a server**, only against the response models of its
   Python client.
 - Only a few RAG, agent and safety metrics. No multi-turn or trajectory metrics. No red teaming.

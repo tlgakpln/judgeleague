@@ -1,7 +1,9 @@
 # ruff: noqa: E402, E501, E701, E702, E741
-"""Manual check of the P5b judge prompts on a local model; needs `ollama serve` and gemma4:12b.
+"""Manual check of the judge prompts on a real model; not part of the test suite.
 
-Run: python tests/live/judge_prompts.py .judgeleague/live-cache  (slow: about 1-2 minutes per case)
+Run: python tests/live/judge_prompts.py .judgeleague/live-cache [provider:model]
+
+The default is ollama:gemma4:12b (needs `ollama serve`). A paid API costs money.
 """
 
 import asyncio
@@ -24,13 +26,15 @@ from judgeleague import (
     create_provider,
 )
 
-for _ in range(20):
-    try:
-        httpx.get("http://localhost:11434/api/tags", timeout=2)
-        break
-    except Exception:
-        time.sleep(0.5)
-p = create_provider("ollama:gemma4:12b", cache=Cache(sys.argv[1]), max_concurrency=1, timeout=400)
+SPEC = sys.argv[2] if len(sys.argv) > 2 else "ollama:gemma4:12b"
+if SPEC.startswith("ollama:"):
+    for _ in range(20):
+        try:
+            httpx.get("http://localhost:11434/api/tags", timeout=2)
+            break
+        except Exception:
+            time.sleep(0.5)
+p = create_provider(SPEC, cache=Cache(sys.argv[1]), max_concurrency=1, timeout=400)
 
 
 def S(q, o, e=None, ctx=None, steps=None):
@@ -175,7 +179,11 @@ async def main():
     n = 0
     for lab, m, w, cs in J:
         t = time.time()
-        r = await m.score(*cs)
+        try:
+            r = await m.score(*cs)
+        except Exception as error:
+            print("ERR", lab, type(error).__name__, str(error)[:300], flush=True)
+            continue
         ok = (
             (r.status == "invalid")
             if w is None
@@ -192,7 +200,7 @@ async def main():
             (r.reason or "")[:260],
             flush=True,
         )
-    print(n, "/", len(J))
+    print(SPEC, n, "/", len(J))
 
 
 asyncio.run(main())

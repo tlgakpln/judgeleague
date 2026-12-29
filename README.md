@@ -99,6 +99,90 @@ fact: 2 case(s) worse, 1 better, 27 unchanged
   no difference found; cases needed to detect 0.10: about 78 (have 30)
 ```
 
+## Examples: text, images and sound
+
+Three small examples in [examples/multimodal](https://github.com/tlgakpln/judgeleague/tree/main/examples/multimodal). The answers under test are written by hand,
+some of them wrong on purpose, so that you can see what the judge catches. The verdicts below are
+what `gemini-3.5-flash-lite` returned in December 2026. They need `GEMINI_API_KEY`.
+
+```bash
+cd examples/multimodal
+judgeleague run text.yaml
+judgeleague run image.yaml
+judgeleague run audio.yaml
+judgeleague serve --config text.yaml    # read every verdict and its reason
+```
+
+### Text: is the answer supported by what was retrieved?
+
+```yaml
+metrics:
+  - kind: faithfulness
+    provider: judge
+```
+
+Retrieved: *"Returns are accepted for 14 days after delivery. The customer pays return shipping."*
+and *"Our shop was founded in 2015 in Izmir."*
+
+| Answer under test | Score | The judge's reason |
+|---|---|---|
+| You have 14 days after delivery to return it. | 1.0 | supported |
+| The shop pays for return shipping. | **0.0** | not supported: the shop pays |
+| It was founded in 2015 in Izmir. | 1.0 | 2 of 2 supported |
+| It was founded in 2015. It has 200 employees. | **0.5** | not supported: 200 employees |
+
+### Images: does a vision model describe what is there?
+
+<img src="https://raw.githubusercontent.com/tlgakpln/judgeleague/main/examples/multimodal/chart.png" alt="Bar chart: a short red bar, a tall blue bar and a middle green bar" width="360">
+
+```yaml
+# image.yaml
+metrics:
+  - kind: image_faithfulness
+    provider: judge           # a model that can see
+
+# image.dataset.yaml
+- id: tallest
+  input: Which bar is the tallest?
+  attachments: [{kind: image, uri: chart.png, mime: image/png}]
+```
+
+| Answer under test | Score |
+|---|---|
+| The blue bar is the tallest. | 1.0 |
+| The chart has five bars. | **0.0** |
+| The green bar is taller than the red bar. | 1.0 |
+| There are three bars. The red one is the tallest. | **0.5** |
+
+### Sound: did it hear right?
+
+There is no special audio metric: a `rubric` judge listens to the attached recording (wav or mp3).
+
+```yaml
+# audio.yaml
+metrics:
+  - kind: rubric
+    name: heard_right
+    provider: judge           # a model that can listen
+    criteria: The output agrees with what is said in the audio recording.
+
+# audio.dataset.yaml
+- id: cancel-ok
+  input: What does the caller want?
+  attachments: [{kind: audio, uri: cancel.wav, mime: audio/wav}]
+```
+
+| Recording says | Answer under test | Score |
+|---|---|---|
+| [cancel my order 512](https://github.com/tlgakpln/judgeleague/blob/main/examples/multimodal/cancel.wav) | The caller wants to cancel order 512. | 1.0 |
+| the same | The caller wants to track order 215. | **0.0** |
+| [change my address to 9 Oak Street](https://github.com/tlgakpln/judgeleague/blob/main/examples/multimodal/address.wav) | The caller wants a new delivery address: 9 Oak Street. | 1.0 |
+| the same | The caller asks for a refund. | **0.0** |
+
+To measure your own model, make it the `app`: it gets the case with its attachments and returns
+its answer. These examples are tiny and easy (simple shapes, clear synthetic speech): they show
+how it works, not how accurate the judge is. Video and image generation are not covered.
+
 ## What each score comes with
 
 `judgeleague run` prints, for every metric:
@@ -260,7 +344,8 @@ All of them have users and a community. JudgeLeague is new.
 - **It measures; it does not certify safety.** Zero violations in a test set is not "safe".
 - **Images: one early metric.** `image_faithfulness` asks whether the answer matches the picture.
   It has been tried only on six simple drawings (`gemini-3.5-flash-lite`, all as expected).
-- **No voice or robot metrics yet.**
+- **No dedicated voice or robot metrics.** A rubric can listen to a recording; it was tried on
+  four synthetic ones only.
 - **Judge prompts are in English.** How well a judge handles other languages is not measured;
   `calibrate` shows it on your data.
 - **The `anthropic` and `openai` providers are not tested against the live APIs.**

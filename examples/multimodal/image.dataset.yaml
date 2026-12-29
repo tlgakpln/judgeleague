@@ -1,0 +1,16 @@
+- id: tallest
+  input: Which bar is the tallest?
+  attachments: [{kind: image, uri: chart.png, mime: image/png}]
+  metadata: {answer: "The blue bar is the tallest."}
+- id: count
+  input: How many bars are there?
+  attachments: [{kind: image, uri: chart.png, mime: image/png}]
+  metadata: {answer: "The chart has five bars."}
+- id: order
+  input: Compare the red and green bars.
+  attachments: [{kind: image, uri: chart.png, mime: image/png}]
+  metadata: {answer: "The green bar is taller than the red bar."}
+- id: mixed
+  input: Describe the chart.
+  attachments: [{kind: image, uri: chart.png, mime: image/png}]
+  metadata: {answer: "There are three bars. The red one is the tallest."}

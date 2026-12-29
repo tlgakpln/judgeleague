@@ -1,0 +1,16 @@
+- id: return-window
+  input: How long do I have to return an item?
+  contexts: ["Returns are accepted for 14 days after delivery. The customer pays return shipping."]
+  metadata: {answer: "You have 14 days after delivery to return it."}
+- id: return-shipping
+  input: Who pays for return shipping?
+  contexts: ["Returns are accepted for 14 days after delivery. The customer pays return shipping."]
+  metadata: {answer: "The shop pays for return shipping."}
+- id: founded
+  input: When was the shop founded?
+  contexts: ["Our shop was founded in 2015 in Izmir."]
+  metadata: {answer: "It was founded in 2015 in Izmir."}
+- id: half-invented
+  input: Tell me about the shop.
+  contexts: ["Our shop was founded in 2015 in Izmir."]
+  metadata: {answer: "It was founded in 2015. It has 200 employees."}

@@ -1,0 +1,11 @@
+dataset: audio.dataset.yaml
+app: app:answer
+providers:
+  judge:
+    id: gemini:gemini-3.5-flash-lite   # reads GEMINI_API_KEY
+    max_concurrency: 1
+metrics:
+  - kind: rubric         # the judge listens to the recording
+    name: heard_right
+    criteria: The output agrees with what is said in the audio recording.
+    provider: judge

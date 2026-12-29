@@ -1,0 +1,9 @@
+dataset: text.dataset.yaml
+app: app:answer
+providers:
+  judge:
+    id: gemini:gemini-3.5-flash-lite   # reads GEMINI_API_KEY
+    max_concurrency: 1
+metrics:
+  - kind: faithfulness   # is every statement supported by the retrieved text?
+    provider: judge

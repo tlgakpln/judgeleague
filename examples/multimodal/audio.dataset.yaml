@@ -1,0 +1,16 @@
+- id: cancel-ok
+  input: What does the caller want?
+  attachments: [{kind: audio, uri: cancel.wav, mime: audio/wav}]
+  metadata: {answer: "The caller wants to cancel order 512."}
+- id: cancel-wrong
+  input: What does the caller want?
+  attachments: [{kind: audio, uri: cancel.wav, mime: audio/wav}]
+  metadata: {answer: "The caller wants to track order 215."}
+- id: address-ok
+  input: What does the caller want?
+  attachments: [{kind: audio, uri: address.wav, mime: audio/wav}]
+  metadata: {answer: "The caller wants a new delivery address: 9 Oak Street."}
+- id: address-wrong
+  input: What does the caller want?
+  attachments: [{kind: audio, uri: address.wav, mime: audio/wav}]
+  metadata: {answer: "The caller asks for a refund."}

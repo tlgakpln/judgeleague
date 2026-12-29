@@ -211,7 +211,7 @@ def _usage(
     if se > 1e-12 * max(abs(result.difference), 1e-12):  # a zero-width interval is not shown
         half = t_quantile(alpha, units - 1) * se
         result.low, result.high = result.difference - half, result.difference + half
-    scale = float(np.abs(diffs).max()) or 1.0
+    scale = float(np.max(np.abs(diffs))) or 1.0
     result.p_value = sign_flip_pvalue(np.bincount(codes, weights=diffs / scale))
     clear = result.low is None or result.low > 0 or cast(float, result.high) < 0
     if result.p_value < alpha and clear and result.difference != 0:

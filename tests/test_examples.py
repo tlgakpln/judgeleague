@@ -106,9 +106,9 @@ def understand_call(case):
 
 def test_the_readme_pytest_examples_run(tmp_path):
     readme = (ROOT / "README.md").read_text("utf-8")
-    blocks = re.findall(r"^```python\n# (\w+\.py)\n(.*?)^```$", readme, re.MULTILINE | re.DOTALL)
-    files = dict(blocks)
-    assert list(files) == ["my_app.py", "test_text.py", "test_images.py", "test_calls.py"]
+    blocks = re.findall(r"^```python\n(.*?)^```$", readme, re.MULTILINE | re.DOTALL)
+    names = ["my_app.py", "test_text.py", "test_images.py", "test_calls.py"]
+    files = dict(zip(names, blocks, strict=True))
     [line] = re.findall(r"^```json\n(.*?)\n```$", readme, re.MULTILINE | re.DOTALL)
     (tmp_path / "dataset.jsonl").write_text(line, encoding="utf-8")
     (tmp_path / "fake_judge.py").write_text(README_JUDGE, encoding="utf-8")

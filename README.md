@@ -108,14 +108,12 @@ you trust.
 Your app returns its answer and, if it searches documents, what it found:
 
 ```python
-# my_app.py
 def answer(case):
     docs = ["Returns are accepted for 30 days."]  # your search for case.input
     return {"output": "You can return it within 30 days.", "retrieved_contexts": docs}
 ```
 
 ```python
-# test_text.py
 from judgeleague import Contains, Faithfulness, Rubric
 from my_app import answer
 
@@ -143,7 +141,6 @@ BELOW MINIMUM PASS RATE: faithfulness needs 1 per case; 1 case(s) miss it: q01 (
 ### Images
 
 ```python
-# test_images.py
 from judgeleague import Attachment, ImageFaithfulness, TestCase
 from my_app import describe_image  # your vision model: describe_image(case) returns a string
 
@@ -163,7 +160,6 @@ def test_images(assert_eval):
 ### Sound
 
 ```python
-# test_calls.py
 from judgeleague import Attachment, AudioFaithfulness, TestCase
 from my_app import understand_call  # your voice app: understand_call(case) returns a string
 

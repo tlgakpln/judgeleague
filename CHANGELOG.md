@@ -6,6 +6,13 @@ release with a `DeprecationWarning`.
 
 ## [Unreleased]
 
+### Added
+
+- `judgeleague serve`: browse the stored runs and compare two of them in a browser. It listens on
+  this machine only and changes nothing.
+- `image_faithfulness`: the share of the output's statements that the input images support. Not
+  validated against human labels.
+
 ## [0.1.1] - 2026-12-27
 
 ### Removed

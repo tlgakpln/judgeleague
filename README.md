@@ -212,6 +212,7 @@ accurate a judge is.
 | Command | Answers |
 |---|---|
 | `judgeleague view last` | One HTML file with every case. `--no-outputs` leaves your texts out. |
+| `judgeleague serve` | All runs in your browser, with before and after. This machine only. |
 | `judgeleague label last` | A file for you to label outputs; `report --labels` then corrects the score. |
 | `judgeleague calibrate last --labels labels.csv` | Which judge agrees best with you? |
 | `judgeleague check last` | Do the metrics notice damaged outputs? |
@@ -257,15 +258,16 @@ All of them have users and a community. JudgeLeague is new.
 ## What it does not do
 
 - **It measures; it does not certify safety.** Zero violations in a test set is not "safe".
-- **No vision, voice or robot metrics yet.** A judge can be shown image and audio attachments,
-  but no metric for them has been validated.
+- **Images: one early metric.** `image_faithfulness` asks whether the answer matches the picture.
+  It has been tried only on six simple drawings (`gemini-3.5-flash-lite`, all as expected).
+- **No voice or robot metrics yet.**
 - **Judge prompts are in English.** How well a judge handles other languages is not measured;
   `calibrate` shows it on your data.
 - **The `anthropic` and `openai` providers are not tested against the live APIs.**
 - **Langfuse reading is not tested against a server**, only against the response models of its
   Python client.
 - Only a few RAG, agent and safety metrics. No multi-turn or trajectory metrics. No red teaming.
-  No web server: the report is a file.
+  `serve` is a local viewer, not a hosted dashboard.
 - `judgeleague check` injects crude errors. Passing does not prove a metric right.
 
 ## Privacy

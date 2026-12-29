@@ -6,12 +6,13 @@ import json
 import pytest
 
 from judgeleague.config import load_config
-from judgeleague.core.types import Sample, TestCase
+from judgeleague.core.types import Attachment, Sample, TestCase
 from judgeleague.metrics import (
     AnswerRelevance,
     ContextPrecision,
     ContextRecall,
     Faithfulness,
+    ImageFaithfulness,
     create_metric,
 )
 from judgeleague.pipeline import estimate, evaluate
@@ -97,6 +98,25 @@ def test_bad_statement_replies_are_repaired_then_invalid(judge, reply):
     fake = judge(reply)
     result = _score(Faithfulness(fake), retrieved_contexts=["a"])
     assert (result.status, len(fake.calls)) == ("invalid", 2)
+
+
+def test_image_faithfulness_sends_the_image_to_the_judge(judge, tmp_path):
+    path = tmp_path / "p.png"
+    path.write_bytes(b"picture")
+    fake = judge(_statements(True, False))
+    case = TestCase(id="c", input="What is it?", attachments=[Attachment.from_path(path)])
+    result = asyncio.run(
+        ImageFaithfulness(fake).score(case, Sample(test_case_id="c", output="A red dot."))
+    )
+    assert result.value == 0.5
+    parts = [p for message in fake.calls[0][0] for p in message.content if not isinstance(p, str)]
+    assert any(getattr(p, "type", "") == "image" for p in parts)
+
+
+def test_image_faithfulness_without_an_image_is_invalid_without_a_call(judge):
+    fake = judge("x")
+    result = _score(ImageFaithfulness(fake))
+    assert result.status == "invalid" and not fake.calls
 
 
 def test_context_recall_uses_the_first_reference_and_not_the_output(judge):

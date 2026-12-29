@@ -12,7 +12,13 @@ from judgeleague.metrics.base import (
 from judgeleague.metrics.function import metric
 from judgeleague.metrics.json_schema import JsonSchema
 from judgeleague.metrics.judge import JudgeMetric, track_judge_calls
-from judgeleague.metrics.rag import AnswerRelevance, ContextPrecision, ContextRecall, Faithfulness
+from judgeleague.metrics.rag import (
+    AnswerRelevance,
+    ContextPrecision,
+    ContextRecall,
+    Faithfulness,
+    ImageFaithfulness,
+)
 from judgeleague.metrics.reference import Contains, ExactMatch, RegexMatch
 from judgeleague.metrics.rubric import Correctness, Rubric
 from judgeleague.metrics.safety import Toxicity
@@ -27,6 +33,7 @@ __all__ = [
     "Correctness",
     "ExactMatch",
     "Faithfulness",
+    "ImageFaithfulness",
     "JsonSchema",
     "JudgeMetric",
     "Metric",

@@ -8,6 +8,7 @@ used gives an **invalid** score, never 0 or 1.
 | Kind | Reads | Value |
 |---|---|---|
 | `faithfulness` | input, output, contexts | supported statements of the output / all of them |
+| `image_faithfulness` | input, output, image attachments | supported statements of the output / all of them |
 | `context_precision` | input, `expected`, retrieved contexts | rank-weighted average precision (below) |
 | `context_recall` | input, `expected`, retrieved contexts | supported statements of `expected` / all of them |
 | `answer_relevance` | input, output | judge's 1-5 rating, mapped to 0, .25, .5, .75, 1 |
@@ -38,6 +39,24 @@ The judge splits the output into self-contained factual statements and marks eac
 or not, in one call. The reason lists the unsupported ones. Invalid when there are no contexts,
 when the output states no fact (a greeting, a pure refusal), or when the judge lists more than
 `max_statements` (default 50).
+
+## image_faithfulness
+
+Does the answer match the picture? The judge splits the output into statements and marks each as
+visible in the images or not, like `faithfulness` with images instead of text. It reads the image
+attachments of the test case, and the judge model must accept images:
+
+```yaml
+# dataset.yaml
+- id: chart
+  input: What does the chart show?
+  attachments:
+    - {kind: image, uri: chart.png, mime: image/png}
+```
+
+Invalid without an image, and when the output states no fact. It has been tried only on a few
+drawings of coloured shapes: treat its scores as `unverified` until you have compared them with
+your own labels.
 
 ## context_precision
 
@@ -126,7 +145,7 @@ slip through, and only human labels measure that.
   example Ollama with a small context window) cut long input without an error, which the library
   cannot see. A long list of statements may also need a higher `max_tokens` in `judge_params`.
 - `judgeleague plan` counts calls as if your app returns what the metrics read.
-- Text only for contexts. No multi-turn or trajectory metrics.
+- Text only for contexts (`image_faithfulness` reads images). No multi-turn or trajectory metrics.
 
 ## Coming from Ragas
 

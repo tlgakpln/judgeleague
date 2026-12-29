@@ -151,7 +151,8 @@ runtime plugin.
 2. Keep the file names, the YAML keys, the `$placeholders` and the JSON field names
    (`reasoning`, `verdict`, `score`) as they are.
 3. The folder holds: `judge.yaml`, `answer_relevance.yaml`, `context_precision.yaml`,
-   `context_recall.yaml`, `correctness.yaml`, `faithfulness.yaml`, `rubric.yaml`,
+   `context_recall.yaml`, `correctness.yaml`, `faithfulness.yaml`, `image_faithfulness.yaml`,
+   `rubric.yaml`,
    `task_completion.yaml`, `toxicity.yaml`.
 4. `lang: <code>` then works for every judge metric.
 5. For test set generation, add `src/judgeleague/synth/prompts/<code>/` too.

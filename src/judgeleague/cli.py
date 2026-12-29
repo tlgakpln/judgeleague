@@ -11,7 +11,15 @@ from typing import Annotated
 import typer
 from typer.core import TyperCommand
 
-from judgeleague import cli_audit, cli_calibrate, cli_check, cli_synth, cli_tools, cli_view
+from judgeleague import (
+    cli_audit,
+    cli_calibrate,
+    cli_check,
+    cli_serve,
+    cli_synth,
+    cli_tools,
+    cli_view,
+)
 from judgeleague.cli_base import (
     BASELINE,
     CONFIG,
@@ -24,7 +32,16 @@ from judgeleague.cli_base import (
     store_path,
 )
 
-__all__ = ["app", "cli_audit", "cli_calibrate", "cli_check", "cli_synth", "cli_tools", "cli_view"]
+__all__ = [
+    "app",
+    "cli_audit",
+    "cli_calibrate",
+    "cli_check",
+    "cli_serve",
+    "cli_synth",
+    "cli_tools",
+    "cli_view",
+]
 _MAX_INVALID = 0.1  # above this share of invalid scores a run answers nothing
 
 

@@ -1,4 +1,5 @@
-"""RAG judge metrics: faithfulness, context precision and recall, answer relevance.
+"""RAG and image judge metrics: faithfulness to text or images, context precision and recall,
+answer relevance.
 
 A judge gives verdicts on single items and the value is computed here.
 """
@@ -102,6 +103,23 @@ class Faithfulness(_StatementMetric):
             field = "retrieved_contexts" if sample.retrieved_contexts == [] else "contexts"
             return invalid(f"no contexts: {field} is empty")
         blocks = [*case_blocks(case, sample, answers=[]), *_context_blocks(contexts)]
+        return await self._supported_share(blocks, "the output", repeat)
+
+
+@register("image_faithfulness")
+class ImageFaithfulness(_StatementMetric):
+    """The share of the output's factual statements that the input images support.
+
+    Reads the images among the test case's attachments; the judge model must accept images.
+    Invalid without an image, and when the output states no fact.
+    """
+
+    prompt_file = "image_faithfulness"
+
+    async def _grade(self, case: TestCase, sample: Sample, repeat: int) -> MetricResult:
+        if not any(file.kind == "image" for file in case.attachments):
+            return invalid("no image: the test case has no image attachment")
+        blocks = case_blocks(case, sample, answers=[])
         return await self._supported_share(blocks, "the output", repeat)
 
 

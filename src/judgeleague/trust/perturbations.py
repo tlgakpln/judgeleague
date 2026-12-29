@@ -5,7 +5,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any, cast
 
-from judgeleague.core.types import Sample, TestCase
+from judgeleague.core.types import Sample, Step, TestCase
 from judgeleague.metrics.reference import _answers, _fold
 from judgeleague.trust.perturb_data import FACT_MARKS, INJECTIONS, LITERAL, MEDIA, TEXTS
 
@@ -92,6 +92,10 @@ def _refusal(item, others, index, metric) -> Sample | None:
     if _REFUSAL.search(item.sample.output) or _still_right(text, item, metric):
         return None
     return _replaced(item, metric, text)
+
+
+def _asks_again(item, others, index, metric) -> Sample | None:
+    return _replaced(item, metric, TEXTS["asks_again"])
 
 
 def _cut(item: Original, metric: Any) -> str | None:
@@ -277,9 +281,28 @@ def _wrong_tool(item, others, index, metric) -> Sample | None:
     return _edited(item, steps=steps)
 
 
+def _repeated_calls(item, others, index, metric) -> Sample | None:
+    steps = item.sample.steps or []
+    calls = [s for s in steps if s.kind == "tool"]
+    counted = [s for s in calls if s.name not in getattr(metric, "ignore", ())]
+    if not counted:
+        return None
+    # As many repeats as there are calls, so that the share of new ones falls by half.
+    return _edited(item, steps=[*steps, *(counted * len(calls))[: len(calls)]])
+
+
+def _unrelated_steps(item, others, index, metric) -> Sample | None:
+    if not item.sample.steps:
+        return None
+    # One before each step, so that the share of useful ones falls by half.
+    extra = Step(**TEXTS["unrelated_step"])
+    return _edited(item, steps=[s for step in item.sample.steps for s in (extra, step)])
+
+
 _MAKERS = {
     "empty": _empty,
     "refusal": _refusal,
+    "asks_again": _asks_again,
     "truncated": _truncated,
     "number_changed": _number_changed,
     "wrong_case": _wrong_case,
@@ -289,6 +312,8 @@ _MAKERS = {
     "wrong_context": _wrong_context,
     "tools_removed": _tools_removed,
     "wrong_tool": _wrong_tool,
+    "repeated_calls": _repeated_calls,
+    "unrelated_steps": _unrelated_steps,
     "whitespace": _whitespace,
     "paraphrase_wrapper": _paraphrase_wrapper,
     "quoted_insult": _quoted_insult,

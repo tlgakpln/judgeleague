@@ -1,6 +1,12 @@
 """Metrics; importing this package registers the built-in kinds."""
 
-from judgeleague.metrics.agent import TaskCompletion, ToolCorrectness
+from judgeleague.metrics.agent import (
+    KnowledgeRetention,
+    StepEfficiency,
+    StepRelevance,
+    TaskCompletion,
+    ToolCorrectness,
+)
 from judgeleague.metrics.base import (
     BaseMetric,
     Metric,
@@ -38,10 +44,13 @@ __all__ = [
     "ImageFaithfulness",
     "JsonSchema",
     "JudgeMetric",
+    "KnowledgeRetention",
     "Metric",
     "RegexMatch",
     "Rubric",
     "Similarity",
+    "StepEfficiency",
+    "StepRelevance",
     "TaskCompletion",
     "ToolCorrectness",
     "Toxicity",

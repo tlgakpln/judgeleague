@@ -161,9 +161,11 @@ class ContextRecall(_StatementMetric):
         return await self._supported_share(blocks, "the reference answer", repeat)
 
 
-def _verdicts_of(count: int):
+def _verdicts_of(count: int, key: str = "contexts"):
+    """A check for {key: [{"index", "useful"}]} with each index from 1 to count once."""
+
     def check(data: dict) -> dict:
-        items = data.get("contexts")
+        items = data.get(key)
         if not isinstance(items, list) or not all(
             isinstance(item, dict)
             and type(item.get("index")) is int
@@ -171,11 +173,11 @@ def _verdicts_of(count: int):
             for item in items
         ):
             raise ValueError(
-                '"contexts" must be a list of {"index": number, "useful": true or false}'
+                f'"{key}" must be a list of {{"index": number, "useful": true or false}}'
             )
         useful = {item["index"]: item["useful"] for item in items}
         if len(items) != count or set(useful) != set(range(1, count + 1)):
-            raise ValueError(f'"contexts" must have each index from 1 to {count} exactly once')
+            raise ValueError(f'"{key}" must have each index from 1 to {count} exactly once')
         return _reasoned(data, "useful", [useful[n] for n in range(1, count + 1)])
 
     return check

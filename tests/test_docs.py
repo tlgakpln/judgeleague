@@ -129,4 +129,4 @@ def test_the_listed_prompt_files_are_all_of_them():
     for folder in prompts.iterdir():
         if folder.is_dir():
             assert all(f"`{file.name}`" in page for file in folder.glob("*.yaml"))
-            assert len(list(folder.glob("*.yaml"))) == 11
+            assert len(list(folder.glob("*.yaml"))) == 13

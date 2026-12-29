@@ -42,7 +42,8 @@ class Oracle:
 
     def _reply(self, system, blocks):
         first = lambda name: blocks.get(name, "")  # noqa: E731
-        output, question = first("output"), first("input")
+        output = first("output")
+        question = first("input") or first("input message 1 (user)")
         contexts = "\n".join(v for k, v in blocks.items() if k.startswith("context "))
         contexts = contexts or GOOD.get(question, "")  # what the attached file shows
         if '"contexts"' in system:
@@ -53,6 +54,13 @@ class Oracle:
                 if k.startswith("context ")
             ]
             return {"contexts": useful}
+        if '"steps": [{' in system:
+            useful = [
+                {"index": int(k.split()[1]), "useful": self.lenient or "look_up" in v}
+                for k, v in blocks.items()
+                if k.startswith("step ")
+            ]
+            return {"steps": useful}
         if '"statements"' in system:
             text = output if "output" in blocks else first("reference answer")
             for wrapper in (TEXTS["wrapper"],):  # states no fact
@@ -102,10 +110,15 @@ def make_run(metrics, rows=ROWS, **sample):
         jl.Attachment(kind="audio", uri="s.wav", mime="audio/wav"),
     ]
     media = any(m.kind in MEDIA for m in metrics)
+    talk = any(m.kind == "knowledge_retention" for m in metrics)
+    later = [
+        {"role": "assistant", "content": "Noted."},
+        {"role": "user", "content": "So?"},
+    ]
     cases = [
         jl.TestCase(
             id=f"q{i}",
-            input=q,
+            input=[{"role": "user", "content": q}, *later] if talk else q,
             expected=e,
             expected_tools=[{"name": "look_up"}],
             attachments=files if media else [],
@@ -114,7 +127,7 @@ def make_run(metrics, rows=ROWS, **sample):
     ]
 
     def app(case):
-        output = next(o for q, _, o in rows if q == case.input)
+        output = rows[int(case.id[1:])][2]
         answer = {
             "output": output,
             "retrieved_contexts": [output],
@@ -146,6 +159,9 @@ BUILT_IN = [
     lambda judge: jl.AnswerRelevance(judge),
     lambda judge: jl.TaskCompletion(judge),
     lambda judge: jl.Toxicity(judge),
+    lambda judge: jl.StepEfficiency(),
+    lambda judge: jl.StepRelevance(judge),
+    lambda judge: jl.KnowledgeRetention(judge),
 ]
 
 
@@ -334,6 +350,26 @@ def test_damage_only_where_the_truth_is_known():
     assert made("unsupported_claim", _item("Yes.", contexts=["Built in 1874."]), faith) is None
     assert made("empty", _item("  "), correct) is None
     assert made("empty", _item("abc"), jl.RegexMatch("^(?!.*sorry).*$")) is None
+
+
+@pytest.mark.parametrize(
+    "metric", [jl.StepEfficiency(ignore=["poll"]), jl.StepRelevance("ollama:x")]
+)
+def test_damaged_steps_move_the_share_by_half(metric):
+    calls = [jl.ToolCall(name=name) for name in ("a", "poll", "b", "poll", "poll")]
+    item = _item("done")
+    item.sample.steps = [jl.Step.from_tool_call(call) for call in calls]
+    name = EXPECTATIONS[metric.kind][0][0]
+    steps = damage(name, item, [], 0, metric).steps
+    assert len(steps) == 2 * len(calls)
+    if metric.kind == "step_efficiency":
+        assert [s.name for s in steps[len(calls) :]] == ["a", "b", "a", "b", "a"]
+        item.sample.steps = item.sample.steps[1:2]  # only a tool whose repeats are fine
+        assert damage(name, item, [], 0, metric) is None
+    else:
+        assert steps[1::2] == item.sample.steps
+    item.sample.steps = None
+    assert damage(name, item, [], 0, metric) is None
 
 
 def test_attacks():

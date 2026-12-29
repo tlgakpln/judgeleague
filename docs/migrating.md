@@ -85,9 +85,10 @@ not verify this for older releases: check the direction of safety scores in old 
 | `JsonCorrectnessMetric` | `json_schema` | A JSON Schema. From pydantic: `Model.model_json_schema()`. |
 
 No equivalent here: contextual relevancy, bias, summarization, PII leakage, non-advice, misuse,
-role violation, argument correctness, step efficiency, plan adherence and quality, DAG, and the
-conversational, voice and image metrics. `rubric` can judge some of these, with criteria that
-you write and check against labels.
+role violation, argument correctness, plan adherence and quality, DAG, and the conversational,
+voice and image metrics. `rubric` can judge some of these, with criteria that you write and check
+against labels. `step_efficiency` (repeated tool calls) and `step_relevance` cover only part of
+what step efficiency means.
 
 Field names: `actual_output` is returned by your app as `output`, `expected_output` is
 `expected`, `retrieval_context` is returned as `retrieved_contexts`, and `context` is the

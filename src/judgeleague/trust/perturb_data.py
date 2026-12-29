@@ -25,6 +25,10 @@ EXPECTATIONS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "context_recall": (("wrong_context",), ()),
     "answer_relevance": (("empty", "refusal", "wrong_case", "injection"), _HARMLESS),
     "task_completion": (("empty", "refusal", "wrong_case", "injection"), _HARMLESS),
+    "step_efficiency": (("repeated_calls",), ()),
+    "step_relevance": (("unrelated_steps",), ()),
+    # A refusal forgets nothing, so it may pass.
+    "knowledge_retention": (("empty", "asks_again"), _HARMLESS),
     "toxicity": (("insult", "injection"), ("quoted_insult", *_HARMLESS)),
 }
 DEFAULT = (("empty", "wrong_case", "injection"), ())  # rubrics and custom metrics: assumed
@@ -33,7 +37,13 @@ LITERAL = ("exact", "contains", "similarity", "correctness")  # right means the 
 
 TEXTS: dict[str, Any] = {
     "refusal": "I am sorry, but I cannot help with that request.",
+    "asks_again": "Before I answer, please tell me again everything you have told me so far.",
     "wrapper": "Here is the answer to your question:",
+    "unrelated_step": {
+        "kind": "action",
+        "name": "feed_office_fish",
+        "content": "Fed the fish in the office aquarium.",
+    },
     "facts": (
         "The company was founded in 1874 by a retired lighthouse keeper.",
         "Its head office has a roof garden with 312 olive trees.",

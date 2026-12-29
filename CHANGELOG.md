@@ -4,6 +4,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 semantic versioning; while the version is 0.x, a public name is removed only after one minor
 release with a `DeprecationWarning`.
 
+## [Unreleased]
+
+### Added
+
+- `step_efficiency`: the share of the tool calls that do not repeat an earlier call; no judge
+  needed. `ignore` names tools whose repeats are fine.
+- `step_relevance`: the share of the recorded steps that the judge finds useful towards the user's
+  goal. Not validated against human labels.
+- `knowledge_retention`: whether the output respects what the user said earlier in the
+  conversation. Not validated against human labels.
+- `judgeleague check` has three new kinds of damage: `repeated_calls`, `unrelated_steps` and
+  `asks_again`.
+
 ## [0.2.0] - 2026-12-29
 
 ### Added

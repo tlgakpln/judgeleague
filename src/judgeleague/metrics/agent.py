@@ -1,4 +1,4 @@
-"""Metrics on what an agent did: tool_correctness (no model) and task_completion (judge)."""
+"""Metrics on what an agent did: its tool calls and steps, the goal and the conversation."""
 
 import json
 import unicodedata
@@ -8,7 +8,8 @@ from typing import TYPE_CHECKING
 from judgeleague.core.types import MetricResult, Sample, TestCase, ToolCall
 from judgeleague.metrics.base import BaseMetric, invalid, register
 from judgeleague.metrics.judge import _REASON_LIMIT, SCALES, JudgeMetric
-from judgeleague.metrics.judge_input import case_blocks
+from judgeleague.metrics.judge_input import case_blocks, step_blocks
+from judgeleague.metrics.rag import _verdicts_of
 
 if TYPE_CHECKING:
     from judgeleague.providers.base import Provider
@@ -25,6 +26,10 @@ def _comparable(value: object) -> object:
     if isinstance(value, list):
         return [_comparable(item) for item in value]
     return value
+
+
+def _shown(call: ToolCall) -> str:
+    return f"{call.name}({json.dumps(call.arguments, ensure_ascii=False)})"
 
 
 @register("tool_correctness")
@@ -87,9 +92,7 @@ class ToolCorrectness(BaseMetric):
         return pairs
 
     def _show(self, call: ToolCall) -> str:
-        if not self.check_arguments:
-            return call.name
-        return f"{call.name}({json.dumps(call.arguments, ensure_ascii=False)})"
+        return _shown(call) if self.check_arguments else call.name
 
     def _listed(self, label: str, calls: Sequence[str]) -> list[str]:
         return [f"{label}: {', '.join(calls)}"] if calls else []
@@ -172,3 +175,91 @@ class TaskCompletion(JudgeMetric):
             return result
         reason = f"steps not recorded, judged from the output alone: {result.reason}"
         return result.model_copy(update={"reason": reason[:_REASON_LIMIT]})
+
+
+@register("step_efficiency")
+class StepEfficiency(BaseMetric):
+    """The share of the tool calls that do not repeat an earlier one; no model.
+
+    value = calls that are no repeat / all calls, and 1 with no call. A repeat has the name and
+    equal arguments of an earlier call, whatever the results. Repeats of the tools in ignore
+    (say, polling) are fine. Repeating a call after the state has changed can be right, which
+    this cannot see. Invalid if the tool calls were not recorded.
+    """
+
+    def __init__(self, name: str | None = None, ignore: list[str] | None = None) -> None:
+        super().__init__(name)
+        if ignore is not None and not (
+            isinstance(ignore, list) and all(isinstance(tool, str) for tool in ignore)
+        ):
+            raise ValueError("ignore must be a list of tool names")
+        self.ignore = frozenset(ignore or ())
+
+    async def _evaluate(self, case: TestCase, sample: Sample, repeat: int) -> MetricResult:
+        calls = sample.tool_calls
+        if calls is None:
+            return invalid("the tool calls were not recorded (steps is None)")
+        seen, repeated = [], []
+        for call in calls:
+            key = (call.name, _comparable(call.arguments))
+            if key in seen and call.name not in self.ignore:
+                repeated.append(_shown(call))
+            seen.append(key)
+        if not repeated:
+            return MetricResult(value=1)
+        reason = f"repeated: {', '.join(repeated)}"[:_REASON_LIMIT]
+        return MetricResult(value=(len(calls) - len(repeated)) / len(calls), reason=reason)
+
+
+@register("step_relevance")
+class StepRelevance(JudgeMetric):
+    """The share of the recorded steps that a judge finds useful towards the user's goal.
+
+    value = useful steps / all steps, in one call. Each step is judged with what was known at
+    that moment: a failed try that told something needed is useful; a step after the goal was
+    reached, a repeat that adds nothing and an unrelated step are not. The judge sees neither
+    the output nor the expected value. Invalid if steps were not recorded or there are none.
+    """
+
+    prompt_file = "step_relevance"
+
+    async def _grade(self, case: TestCase, sample: Sample, repeat: int) -> MetricResult:
+        steps = sample.steps
+        if steps is None:
+            return invalid("the steps were not recorded (steps is None)")
+        if not steps:
+            return invalid("there is no step to judge: steps is empty")
+        blocks = [*case_blocks(case, sample, answers=[], output=False), *step_blocks(steps)]
+        check = _verdicts_of(len(steps), "steps")
+        data = await self._judge(self._prompt["task"], "items", blocks, check, repeat)
+        useful = data["useful"]
+        reason = f"{sum(useful)} of {len(steps)} steps are useful; "
+        if idle := [str(number) for number, hit in enumerate(useful, 1) if not hit]:
+            reason += f"not useful: {', '.join(idle)}; "
+        return MetricResult(
+            value=sum(useful) / len(steps),
+            reason=(reason + data["reasoning"])[:_REASON_LIMIT],
+        )
+
+
+@register("knowledge_retention")
+class KnowledgeRetention(JudgeMetric):
+    """1 if the output respects what the user said earlier in the conversation, else 0.
+
+    It must not contradict it, forget a condition that matters for this answer or ask again for
+    what was given; if the user changed their mind, the latest message counts. Nothing else is
+    judged, and the expected value is not shown. Invalid unless the input is a message list
+    with at least two user messages.
+    """
+
+    prompt_file = "knowledge_retention"
+
+    def blocker(self, case: TestCase) -> str | None:
+        messages = [] if isinstance(case.input, str) else case.input
+        if sum(message.role == "user" for message in messages) < 2:
+            return "no conversation: the input needs at least two user messages"
+        return None
+
+    async def _grade(self, case: TestCase, sample: Sample, repeat: int) -> MetricResult:
+        blocks = case_blocks(case, sample, answers=[])
+        return await self._rate(self._prompt["task"], "binary", blocks, repeat)

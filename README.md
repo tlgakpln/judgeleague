@@ -303,7 +303,8 @@ give human labels, a judge metric is reported as `unverified`, never as `reliabl
 API keys come from environment variables, such as `GEMINI_API_KEY`; `.env` files are not read.
 The built-in judge prompts were tried on two Gemini models in December 2026, with 15 hand-made
 cases: `gemini-3.5-flash-lite` judged all 15 as expected, `gemini-3.1-flash-lite` 13 (one wrong
-judgement, one rate-limit error). This shows that the calls work; it does not measure how
+judgement, one rate-limit error). `step_relevance` and `knowledge_retention` were tried on ten more
+cases, all judged as expected by `gemini-3.5-flash-lite`. This shows that the calls work; it does not measure how
 accurate a judge is.
 
 ## More commands
@@ -367,7 +368,9 @@ All of them have users and a community. JudgeLeague is new.
 - **The `anthropic` and `openai` providers are not tested against the live APIs.**
 - **Langfuse reading is not tested against a server**, only against the response models of its
   Python client.
-- Only a few RAG, agent and safety metrics. No multi-turn or trajectory metrics. No red teaming.
+- Only a few RAG, agent and safety metrics. The multi-turn and trajectory metrics (`knowledge_retention`,
+  `step_efficiency`, `step_relevance`) are early and not validated against human labels, and there
+  is no user simulation. No red teaming.
   `serve` is a local viewer, not a hosted dashboard.
 - `judgeleague check` injects crude errors. Passing does not prove a metric right.
 

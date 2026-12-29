@@ -121,6 +121,7 @@ There are no metric weights and no combined score, on purpose.
 | `similarity` | `ignore_case`, `ignore_whitespace`, `max_length` (edit distance, not meaning) | no |
 | `word_accuracy` | none (1 - word error rate, for transcripts) | no |
 | `tool_correctness` | `check_arguments`, `ordered`, `allow_extra` | no |
+| `step_efficiency` | `ignore` (tools whose repeats are fine) | no |
 | `correctness` | `lang`, `judge_params` | yes |
 | `rubric` | `criteria`, `scale: binary` or `1-5`, `examples`, `include_steps`, `lang`, `judge_params` | yes |
 

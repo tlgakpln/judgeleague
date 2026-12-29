@@ -4,7 +4,15 @@ import hashlib
 import json
 from collections.abc import Sequence
 
-from judgeleague.core.types import Attachment, AudioPart, ImagePart, Sample, TestCase, TextPart
+from judgeleague.core.types import (
+    Attachment,
+    AudioPart,
+    ImagePart,
+    Sample,
+    Step,
+    TestCase,
+    TextPart,
+)
 from judgeleague.metrics.reference import _answers
 
 Block = tuple[str, str | Attachment]  # a label and a piece of the material to judge
@@ -13,6 +21,20 @@ _PARTS = {"image": ImagePart, "audio": AudioPart}
 
 class JudgeError(Exception):
     """The judge gave no usable verdict."""
+
+
+def _step_line(step: Step) -> str:
+    data = step.model_dump(include={"kind", "name", "content"}, exclude_none=True)
+    return json.dumps(data, ensure_ascii=False)
+
+
+def step_blocks(steps: Sequence[Step]) -> list[Block]:
+    """One numbered block per step, each followed by its attachments."""
+    blocks: list[Block] = []
+    for number, step in enumerate(steps, 1):
+        blocks.append((f"step {number}", _step_line(step)))
+        blocks += [(f"step {number} attachment", file) for file in step.attachments]
+    return blocks
 
 
 def case_blocks(
@@ -49,13 +71,7 @@ def case_blocks(
     if steps:
         if sample.steps is None:
             raise JudgeError("the steps were not recorded")
-        lines = [
-            json.dumps(
-                step.model_dump(include={"kind", "name", "content"}, exclude_none=True),
-                ensure_ascii=False,
-            )
-            for step in sample.steps
-        ]
+        lines = [_step_line(step) for step in sample.steps]
         blocks.append(("steps", "\n".join(lines) or "(no steps)"))
         blocks += [("step attachment", file) for step in sample.steps for file in step.attachments]
     return blocks

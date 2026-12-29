@@ -162,9 +162,13 @@ src/judgeleague/integrations/pytest_plugin.py — pytest plugin: assert_eval() f
   L28-30 def pytest_unconfigure(config: pytest.Config) -> None
   L104-187 def assert_eval(dataset=None, app=None, metrics=None, *, run=None, baseline: str | Path | None = None, min_pass_rate=None, critical=(), pass_threshold=None, **evaluate_options: Any)
 src/judgeleague/metrics/__init__.py — Metrics; importing this package registers the built-in kinds.
-src/judgeleague/metrics/agent.py — Metrics on what an agent did: tool_correctness (no model) and task_completion (judge).
-  L30-132 class ToolCorrectness(BaseMetric)
-  L135-174 class TaskCompletion(JudgeMetric)
+src/judgeleague/metrics/agent.py — Metrics on what an agent did: its tool calls and steps, the goal and the conversation.
+  L35-135 class ToolCorrectness(BaseMetric)
+  L138-177 class TaskCompletion(JudgeMetric)
+  L180-211 class StepEfficiency(BaseMetric)
+  L214-242 class StepRelevance(JudgeMetric)
+  L245-265 class KnowledgeRetention(JudgeMetric)
+    L257-261 def blocker(self, case: TestCase) -> str | None
 src/judgeleague/metrics/base.py — Metric protocol, shared base class and the registry of metric kinds.
   L17-25 class Metric(Protocol)
     L24-25 async def score(self, case: TestCase, sample: Sample, *, repeat: int = 0) -> MetricResult
@@ -192,16 +196,17 @@ src/judgeleague/metrics/judge.py — Ask a judge model for a verdict: prompt fil
     L202-205 def describe(self) -> dict[str, object]
     L240-243 def blocker(self, case: TestCase) -> str | None
 src/judgeleague/metrics/judge_input.py — The material a judge sees: blocks of untrusted data with a delimiter it cannot forge.
-  L14-15 class JudgeError(Exception)
-  L18-61 def case_blocks(case: TestCase, sample: Sample, *, steps: bool = False, answers: Sequence[str] | None = None, output: bool = True) -> list[Block]
-  L64-84 def render_blocks(blocks: Sequence[Block], reminder: str) -> tuple[str, str | list]
+  L22-23 class JudgeError(Exception)
+  L31-37 def step_blocks(steps: Sequence[Step]) -> list[Block]
+  L40-77 def case_blocks(case: TestCase, sample: Sample, *, steps: bool = False, answers: Sequence[str] | None = None, output: bool = True) -> list[Block]
+  L80-100 def render_blocks(blocks: Sequence[Block], reminder: str) -> tuple[str, str | list]
 src/judgeleague/metrics/rag.py — RAG and image judge metrics: faithfulness to text or images, context precision and recall,
   L84-106 class Faithfulness(_StatementMetric)
   L109-128 class ImageFaithfulness(_StatementMetric)
   L131-139 class AudioFaithfulness(ImageFaithfulness)
   L142-161 class ContextRecall(_StatementMetric)
-  L193-218 class ContextPrecision(JudgeMetric)
-  L221-229 class AnswerRelevance(JudgeMetric)
+  L195-220 class ContextPrecision(JudgeMetric)
+  L223-231 class AnswerRelevance(JudgeMetric)
 src/judgeleague/metrics/reference.py — Metrics that need no model: exact, contains and regex checks.
   L42-65 class ExactMatch(BaseMetric)
   L68-104 class Contains(BaseMetric)
@@ -371,7 +376,7 @@ src/judgeleague/trust/perturb.py — Test a metric: damage outputs it scored as 
 src/judgeleague/trust/perturb_data.py — What the metric test expects of each metric kind, and the words it damages outputs with.
 src/judgeleague/trust/perturbations.py — Deterministic damage to a good output, and which metric kinds it must lower.
   L23-29 class Original
-  L299-303 def damage(name: str, item: Original, others: Sequence[Original], index: int, metric: Any) -> Sample | None
+  L324-328 def damage(name: str, item: Original, others: Sequence[Original], index: int, metric: Any) -> Sample | None
 src/judgeleague/trust/power.py — Sample size planner: how many cases for a target interval width or difference.
   L30-52 def n_for_half_width(half_width: float, mean: float = 0.5, std: float | None = None, ties: float = 0.0, alpha: float = 0.05) -> int
   L66-81 def mcnemar_power(n: int, mde: float, discordance: float, alpha: float = 0.05) -> float

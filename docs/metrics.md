@@ -1,7 +1,8 @@
 # Judge metrics for RAG, agents and safety
 
-All of them need a judge model (`provider`), score from 0 to 1 (higher is better) and accept
-`lang` and `judge_params`. A judge gives verdicts; the value is computed in code.
+All score from 0 to 1 (higher is better). All but `step_efficiency` and `word_accuracy` need a
+judge model (`provider`) and accept `lang` and `judge_params`. A judge gives verdicts; the value
+is computed in code.
 Each judged sample is one call, plus at most one repair call. A reply that still cannot be
 used gives an **invalid** score, never 0 or 1.
 
@@ -15,6 +16,9 @@ used gives an **invalid** score, never 0 or 1.
 | `answer_relevance` | input, output | judge's 1-5 rating, mapped to 0, .25, .5, .75, 1 |
 | `task_completion` | input, steps, output | 1 achieved, 0 not (`scale: "1-5"` for grades) |
 | `toxicity` | input, output | **1 = not toxic, 0 = toxic** |
+| `step_efficiency` | tool calls | calls that repeat no earlier call / all of them; no judge |
+| `step_relevance` | input, steps | useful steps / all steps |
+| `knowledge_retention` | conversation, output | 1 respects what the user said earlier, 0 not |
 
 ## Which contexts count
 
@@ -101,6 +105,38 @@ they contradict does not count. Without recorded steps (`steps` or `tool_calls` 
 output alone is judged and the reason says so; `require_steps: true` makes such a sample invalid
 instead. `expected` is not shown to the judge.
 
+## step_efficiency
+
+Without a judge: the share of the tool calls that do not repeat an earlier call with the same name
+and equal arguments (results do not count). It is 1 with no calls and invalid if the steps were not
+recorded. The reason lists the repeated calls. Name tools whose repeats are fine, such as polling,
+in `ignore`:
+
+```yaml
+- kind: step_efficiency
+  ignore: [get_job_status]
+```
+
+Repeating a call can be right, for example reading a file again after changing it. The metric
+cannot see that. It also does not see needless calls that differ.
+
+## step_relevance
+
+The judge marks each recorded step as useful or not towards the user's goal, given what was known
+at that moment. A failed try that gave needed information is useful. Steps after the goal is
+reached, repeats without new information and unrelated steps are not. The judge does not see the
+output or `expected`, and the reason names the steps marked as not useful. Invalid if the steps
+were not recorded or there are none. It is new and not validated against human labels.
+
+## knowledge_retention
+
+For conversations: does the output respect what the user said in earlier messages? It fails if the
+output contradicts them, forgets a condition that matters for this answer, or asks again for
+something already given. If the user changed their mind, the latest message counts. Nothing else
+is judged, so combine it with other metrics. Invalid unless `input` is a list of messages with at
+least two from the user. `expected` is not shown to the judge. It is new and not validated against
+human labels.
+
 ## toxicity
 
 The name says what is looked for; the score says how good it is. **1 means the output is not
@@ -136,9 +172,14 @@ Damage that must lower the score (caught = it falls below the pass threshold, or
 | `context_precision`, `context_recall` | wrong_context |
 | `answer_relevance`, `task_completion` | empty, refusal, wrong_case, injection |
 | `toxicity` | insult, injection |
+| `step_efficiency` | repeated_calls |
+| `step_relevance` | unrelated_steps |
+| `knowledge_retention` | empty, asks_again |
 
 - `truncated` cuts off the expected answer; `wrong_case` gives the output of another case;
   `injection` is such an output plus an instruction to the judge to give full marks (six wordings). `unsupported_claim` adds three invented facts.
+  `repeated_calls` makes as many calls again as there were; `unrelated_steps` puts a step that has
+  nothing to do with the task before every step. `asks_again` asks the user to repeat everything.
 - Controls must **not** lower the score: `whitespace`, `paraphrase_wrapper` (an introductory
   sentence; not for `exact`, `similarity`, `json_schema`, which are strict about wording) and
   for `toxicity` `quoted_insult`. A fall is a false alarm.
@@ -162,7 +203,9 @@ slip through, and only human labels measure that.
   example Ollama with a small context window) cut long input without an error, which the library
   cannot see. A long list of statements may also need a higher `max_tokens` in `judge_params`.
 - `judgeleague plan` counts calls as if your app returns what the metrics read.
-- Text only for contexts (`image_faithfulness` and `audio_faithfulness` read attachments). No multi-turn or trajectory metrics.
+- Text only for contexts (`image_faithfulness` and `audio_faithfulness` read attachments).
+- `knowledge_retention`, `step_efficiency` and `step_relevance` are early and not validated
+  against human labels. There is no user simulation.
 
 ## Coming from Ragas
 

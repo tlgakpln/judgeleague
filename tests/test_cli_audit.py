@@ -36,7 +36,7 @@ def _file(path, scores, metric="s"):
     return str(path)
 
 
-def test_the_example_is_what_its_script_writes_and_the_readme_shows(folder):
+def test_the_example_is_what_its_script_writes_and_its_readme_shows(folder):
     rows = runpy.run_path(str(EXAMPLE / "make_data.py"))["rows"]()
     lines = (EXAMPLE / "results.csv").read_text("utf-8").splitlines()
     assert lines[1:] == [",".join(str(v) for v in row.values()) for row in rows]
@@ -44,7 +44,7 @@ def test_the_example_is_what_its_script_writes_and_the_readme_shows(folder):
     out = _cli("results.csv", "--label", "correctness=human").output
 
     assert "human labels of correctness: column human" in out
-    readme = (ROOT / "README.md").read_text("utf-8")
+    readme = (EXAMPLE / "README.md").read_text("utf-8")
     block = readme.split("$ judgeleague audit results.csv --label correctness=human\n...\n")[1]
     assert block.split("\n```")[0] in out
 

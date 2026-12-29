@@ -11,7 +11,7 @@ real or could be chance.
 |---|---|
 | [Quickstart](quickstart.md) | A first run and a first comparison, without an API key. |
 | [Migrating](migrating.md) | You use Ragas, DeepEval or Promptfoo. |
-| [README](../README.md#what-it-does-not-do) | What it does not do. Read it before you rely on it. |
+| [Limits](limits.md) | What it does not do, and when another tool fits better. |
 
 ## Reference
 

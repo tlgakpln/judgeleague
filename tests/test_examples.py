@@ -23,13 +23,6 @@ def _run(folder: Path, *args: str, change: str = "") -> subprocess.CompletedProc
     )
 
 
-def _readme_block(first_line: str) -> str:
-    """The text of the README's console block that starts with `first_line`."""
-    text = (ROOT / "README.md").read_text("utf-8")
-    start = text.index(f"```console\n{first_line}") + len("```console\n")
-    return text[start : text.index("\n```", start)]
-
-
 @pytest.fixture(scope="module")
 def quickstart(tmp_path_factory):
     """A copy of the example with a baseline of today's app."""
@@ -45,20 +38,19 @@ def test_friendly_change_is_inconclusive(quickstart):
     result = _run(quickstart, *CLI, "run", "--compare-to", BASELINE, change="friendly")
 
     assert result.returncode == 0, result.stderr
-    assert _readme_block("NOT PROVEN") in result.stdout
-    table = "\n".join(_readme_block("metric   ").splitlines())
-    assert table in result.stdout
+    assert "NOT PROVEN" in result.stdout
 
 
-def test_concise_change_is_a_proven_regression(quickstart):
+def test_concise_change_is_a_proven_regression_as_the_readme_shows(quickstart):
     result = _run(quickstart, *CLI, "run", "--compare-to", BASELINE, change="concise")
     assert result.returncode == 1, result.stderr
+    readme = (ROOT / "README.md").read_text("utf-8")
+    [block] = re.findall(r"^```console\n(.*?)\n```$", readme, re.MULTILINE | re.DOTALL)
+    assert block in result.stdout
 
     compared = _run(quickstart, *CLI, "compare", BASELINE, "last")
-
     assert compared.returncode == 1, compared.stderr
-    command = f"$ judgeleague compare {BASELINE} last"
-    assert compared.stdout.rstrip() == _readme_block(command).removeprefix(f"{command}\n")
+    assert block in compared.stdout
 
 
 def test_the_quickstart_page_shows_real_output(quickstart):

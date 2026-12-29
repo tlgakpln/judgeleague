@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="https://pypi.org/project/judgeleague/"><img src="https://img.shields.io/pypi/v/judgeleague?color=5a4387" alt="PyPI version"></a>
+  <a href="https://pypi.org/project/judgeleague/"><img src="https://img.shields.io/pypi/v/judgeleague?color=5a4387&cacheSeconds=3600" alt="PyPI version"></a>
   <a href="https://pypi.org/project/judgeleague/"><img src="https://img.shields.io/pypi/pyversions/judgeleague?color=5a4387" alt="Python versions"></a>
   <a href="https://github.com/tlgakpln/judgeleague/actions/workflows/ci.yml"><img src="https://github.com/tlgakpln/judgeleague/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
   <a href="https://github.com/tlgakpln/judgeleague/blob/main/LICENSE"><img src="https://img.shields.io/github/license/tlgakpln/judgeleague?color=5a4387" alt="License"></a>

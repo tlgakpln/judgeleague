@@ -71,3 +71,63 @@ def test_quickstart_pytest_file(quickstart, change, code):
 
     assert result.returncode == code, result.stdout + result.stderr
     assert ("WORSE THAN BASELINE" in result.stdout) == bool(code)
+
+
+# Stands in for the judge of the README: calls a statement wrong if it is one of the bad answers.
+README_JUDGE = """
+import json
+from judgeleague.core.types import Completion
+
+class Judge:
+    id = model = "fake:judge"
+
+    async def complete(self, messages, *, repeat=0, **params):
+        asked = str(messages)
+        bad = any(text in asked for text in ("return shipping", "five bars", "order 215"))
+        reply = {"reasoning": "r", "statements": [{"text": "a", "supported": not bad}]}
+        if "does not promise a refund" in asked:
+            reply = {"reasoning": "r", "verdict": "pass"}
+        text = json.dumps(reply)
+        return Completion(text=text, model=self.model, stop_reason="stop", latency_ms=1)
+
+    async def aclose(self):
+        pass
+"""
+README_APPS = """
+
+def describe_image(case):
+    return {"tallest": "The blue bar.", "count": "There are three bars."}[case.id]
+
+
+def understand_call(case):
+    return "The caller wants to cancel order 512."
+"""
+
+
+def test_the_readme_pytest_examples_run(tmp_path):
+    readme = (ROOT / "README.md").read_text("utf-8")
+    blocks = re.findall(r"^```python\n# (\w+\.py)\n(.*?)^```$", readme, re.MULTILINE | re.DOTALL)
+    files = dict(blocks)
+    assert list(files) == ["my_app.py", "test_text.py", "test_images.py", "test_calls.py"]
+    [line] = re.findall(r"^```json\n(.*?)\n```$", readme, re.MULTILINE | re.DOTALL)
+    (tmp_path / "dataset.jsonl").write_text(line, encoding="utf-8")
+    (tmp_path / "fake_judge.py").write_text(README_JUDGE, encoding="utf-8")
+    for name in ("chart.png", "cancel.wav"):
+        shutil.copy(ROOT / "examples" / "multimodal" / name, tmp_path)
+    for name, code in files.items():
+        code, changed = re.subn(r'^JUDGE = ".*$', "JUDGE = Judge()", code, flags=re.MULTILINE)
+        head = "from fake_judge import Judge\n" if changed else ""
+        (tmp_path / name).write_text(head + code, encoding="utf-8")
+    good = files["my_app.py"] + README_APPS
+    bad = good.replace('30 days.", "ret', '30 days. We also pay for return shipping.", "ret')
+    bad = bad.replace("three bars", "five bars").replace("cancel order 512", "track order 215")
+
+    (tmp_path / "my_app.py").write_text(good, encoding="utf-8")
+    passed = _run(tmp_path, "-m", "pytest", "-q", "-p", "no:cacheprovider")
+    (tmp_path / "my_app.py").write_text(bad, encoding="utf-8")
+    failed = _run(tmp_path, "-B", "-m", "pytest", "-q", "-p", "no:cacheprovider")
+
+    assert "3 passed" in passed.stdout, passed.stdout + passed.stderr
+    assert "3 failed" in failed.stdout, failed.stdout + failed.stderr
+    [shown] = re.findall(r"^BELOW MINIMUM.*$", readme, re.MULTILINE)
+    assert shown in failed.stdout

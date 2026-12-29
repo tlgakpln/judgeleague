@@ -98,18 +98,85 @@ metrics:
     provider: judge
 ```
 
-**3. Run it** with `judgeleague run`, or in pytest:
+**3. Run it** with `judgeleague run`. The configuration runs the code it names, so use only files
+you trust.
+
+## Test it in pytest
+
+### Text
+
+Your app returns its answer and, if it searches documents, what it found:
 
 ```python
-from judgeleague import Contains
-from my_app import answer
-
-
-def test_my_app(assert_eval):
-    assert_eval("dataset.jsonl", answer, [Contains()], baseline="judgeleague.baseline.json")
+# my_app.py
+def answer(case):
+    docs = ["Returns are accepted for 30 days."]  # your search for case.input
+    return {"output": "You can return it within 30 days.", "retrieved_contexts": docs}
 ```
 
-The configuration runs the code it names, so use only files you trust.
+```python
+# test_text.py
+from judgeleague import Contains, Faithfulness, Rubric
+from my_app import answer
+
+JUDGE = "gemini:gemini-3.5-flash-lite"  # reads GEMINI_API_KEY
+
+
+def test_text(assert_eval):
+    metrics = [
+        Contains(),  # the expected text appears
+        Faithfulness(JUDGE),  # nothing that the documents do not say
+        Rubric("The answer does not promise a refund.", JUDGE, name="no_refund_promise"),
+    ]
+    assert_eval("dataset.jsonl", answer, metrics, min_pass_rate=1, pass_threshold=1)
+```
+
+If the app adds *"We also pay for return shipping."*, the test fails:
+
+```text
+BELOW MINIMUM PASS RATE: faithfulness needs 1 per case; 1 case(s) miss it: q01 (0/1)
+```
+
+### Images
+
+```python
+# test_images.py
+from judgeleague import Attachment, ImageFaithfulness, TestCase
+from my_app import describe_image  # your vision model: describe_image(case) returns a string
+
+JUDGE = "gemini:gemini-3.5-flash-lite"  # a model that can see
+
+
+def test_images(assert_eval):
+    chart = Attachment.from_path("chart.png")
+    cases = [
+        TestCase(id="tallest", input="Which bar is the tallest?", attachments=[chart]),
+        TestCase(id="count", input="How many bars are there?", attachments=[chart]),
+    ]
+    metrics = [ImageFaithfulness(JUDGE)]
+    assert_eval(cases, describe_image, metrics, min_pass_rate=1, pass_threshold=1)
+```
+
+### Sound
+
+```python
+# test_calls.py
+from judgeleague import Attachment, AudioFaithfulness, TestCase
+from my_app import understand_call  # your voice app: understand_call(case) returns a string
+
+JUDGE = "gemini:gemini-3.5-flash-lite"  # a model that can listen
+
+
+def test_calls(assert_eval):
+    call = Attachment.from_path("cancel.wav")
+    cases = [TestCase(id="cancel", input="What does the caller want?", attachments=[call])]
+    metrics = [AudioFaithfulness(JUDGE)]
+    assert_eval(cases, understand_call, metrics, min_pass_rate=1, pass_threshold=1)
+```
+
+`chart.png` and `cancel.wav` are in [examples/multimodal](https://github.com/tlgakpln/judgeleague/tree/main/examples/multimodal).
+Add `baseline="judgeleague.baseline.json"` to also fail when the app got worse than before; create the
+file with `pytest --judgeleague-update-baseline`.
 
 ## Can you trust the judge?
 

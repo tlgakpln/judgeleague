@@ -6,6 +6,10 @@ release with a `DeprecationWarning`.
 
 ## [Unreleased]
 
+### Changed
+
+- `judgeleague serve` shows the owl and a chart of the newest runs: mean score and 95% interval.
+
 ## [0.2.0] - 2026-12-29
 
 ### Added

@@ -33,6 +33,7 @@ def server(tmp_path, monkeypatch):
 def test_pages(server):
     index = httpx.get(server).text
     assert "&lt;yes&gt;" in index and "<yes>" not in index
+    assert "<svg" in index and 'class="bar"' in index and "<h2>contains</h2>" in index
     first, second = dict.fromkeys(part.split('"')[0] for part in index.split("/run?id=")[1:])
     assert "JudgeLeague report" in httpx.get(f"{server}/run?id={first}").text
     both = httpx.get(f"{server}/compare?id={first}&baseline={second}").text

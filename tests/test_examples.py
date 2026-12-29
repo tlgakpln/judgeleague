@@ -23,6 +23,12 @@ def _run(folder: Path, *args: str, change: str = "") -> subprocess.CompletedProc
     )
 
 
+def _readme_outputs() -> list[str]:
+    """The outputs that the README shows: a proven regression, then an unproven one."""
+    readme = (ROOT / "README.md").read_text("utf-8")
+    return re.findall(r"^```console\n(.*?)\n```$", readme, re.MULTILINE | re.DOTALL)
+
+
 @pytest.fixture(scope="module")
 def quickstart(tmp_path_factory):
     """A copy of the example with a baseline of today's app."""
@@ -38,14 +44,13 @@ def test_friendly_change_is_inconclusive(quickstart):
     result = _run(quickstart, *CLI, "run", "--compare-to", BASELINE, change="friendly")
 
     assert result.returncode == 0, result.stderr
-    assert "NOT PROVEN" in result.stdout
+    assert _readme_outputs()[1] in result.stdout
 
 
 def test_concise_change_is_a_proven_regression_as_the_readme_shows(quickstart):
     result = _run(quickstart, *CLI, "run", "--compare-to", BASELINE, change="concise")
     assert result.returncode == 1, result.stderr
-    readme = (ROOT / "README.md").read_text("utf-8")
-    [block] = re.findall(r"^```console\n(.*?)\n```$", readme, re.MULTILINE | re.DOTALL)
+    block = _readme_outputs()[0]
     assert block in result.stdout
 
     compared = _run(quickstart, *CLI, "compare", BASELINE, "last")
@@ -131,3 +136,18 @@ def test_the_readme_pytest_examples_run(tmp_path):
     assert "3 failed" in failed.stdout, failed.stdout + failed.stderr
     [shown] = re.findall(r"^BELOW MINIMUM.*$", readme, re.MULTILINE)
     assert shown in failed.stdout
+
+
+def test_the_readme_example_answer_is_real(monkeypatch):
+    monkeypatch.syspath_prepend(str(QUICKSTART))
+    from shop_bot import answer
+
+    from judgeleague import TestCase
+
+    readme = (ROOT / "README.md").read_text("utf-8")
+    [row] = re.findall(r"^\| (Do you sell .*) \|$", readme, re.MULTILINE)
+    asked, _, before, after = row.split(" | ")
+    case = TestCase(id="q12", input=asked)
+    assert before == f"{answer(case)} ✅"
+    monkeypatch.setenv("BOT_CHANGE", "concise")
+    assert after == f"{answer(case)} ❌"

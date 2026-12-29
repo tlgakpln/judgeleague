@@ -33,17 +33,32 @@
 
 ## Try it (no API key)
 
+The example is a shop's support bot with 30 test questions. The metric `fact` asks: is the expected
+fact in the answer?
+
 ```bash
 pip install judgeleague
 git clone https://github.com/tlgakpln/judgeleague
 cd judgeleague/examples/quickstart
 
-judgeleague run --save-baseline                                             # today's app
-BOT_CHANGE=concise judgeleague run --compare-to judgeleague.baseline.json   # after a change
-judgeleague serve                                                           # see it in the browser
+judgeleague run --save-baseline    # score today's bot and remember the result
 ```
 
-The change makes a support bot's answers shorter. JudgeLeague says what that did:
+Now change the bot so that it gives shorter answers, and compare:
+
+```bash
+BOT_CHANGE=concise judgeleague run --compare-to judgeleague.baseline.json
+```
+
+In PowerShell: `$env:BOT_CHANGE = "concise"`, then the same command without its first word.
+
+Shorter answers lost facts. This is one of the 30 questions:
+
+| Asked | Expected fact | Before | After |
+|---|---|---|---|
+| Do you sell gift cards? | 10 euros | Yes. Gift cards start at 10 euros. ✅ | Yes ❌ |
+
+At the end of its report, JudgeLeague says whether that is a real problem or bad luck:
 
 ```console
 BROKE: fact got worse by 0.47; chance does not explain it.
@@ -52,7 +67,25 @@ metric                  before  after   change   interval          n      verdic
 fact                    0.93    0.47    -0.47    -0.65 .. -0.29    30     WORSE
 ```
 
-The exit code is 1, so CI fails. In PowerShell, set the variable first: `$env:BOT_CHANGE = "concise"`.
+| Column | Meaning here |
+|---|---|
+| `before`, `after` | 93% of the answers had the fact, now 47% |
+| `change` | 47 points fewer |
+| `interval` | The real drop is probably between 29 and 65 points (95% confidence) |
+| `n` | 30 questions were compared |
+| `verdict` | `WORSE`: even the smallest likely drop is a drop |
+
+The command ends with exit code 1, so your CI stops the change.
+
+**Not every drop is real.** With `BOT_CHANGE=friendly`, two answers get worse and one gets better. That is
+too little to blame the change, so the exit code is 0:
+
+```console
+NOT PROVEN: 2 case(s) got worse, but this could be chance.
+'No difference found' does not mean the runs are the same.
+```
+
+`judgeleague serve` shows the same in your browser, with every question and answer:
 
 <p align="center">
   <picture>
@@ -63,14 +96,16 @@ The exit code is 1, so CI fails. In PowerShell, set the variable first: `$env:BO
 
 ## What it can check
 
-| Your app | Example: asked, answered | Metric | Score |
-|---|---|---|---|
-| Answers from documents | *"Who pays return shipping?"* "The shop." The document says the customer. | `faithfulness` | **0** |
-| Looks at images | *"How many bars?"* "Five." The chart has three. | `image_faithfulness` | **0** |
-| Listens to calls | *"What does the caller want?"* "To cancel order 512." That is what was said. | `audio_faithfulness` | 1 |
-| Writes transcripts | One wrong word in four | `word_accuracy` | 0.75 |
-| Chats | A guest with a peanut allergy is offered pad thai with peanuts | `knowledge_retention` | **0** |
-| Acts as an agent | *"Cancel order 512."* Two of its four steps had nothing to do with that. | `step_relevance` | 0.5 |
+A score goes from 0 (wrong) to 1 (right).
+
+| Your app | Example answer | Why this score | Metric | Score |
+|---|---|---|---|---|
+| Answers from documents | "The shop pays return shipping." | The document says the customer pays | `faithfulness` | **0** |
+| Looks at images | "The chart has five bars." | It has three | `image_faithfulness` | **0** |
+| Listens to calls | "The caller wants to cancel order 512." | The caller says exactly that | `audio_faithfulness` | 1 |
+| Writes transcripts | One wrong word in four | 3 of 4 words are right | `word_accuracy` | 0.75 |
+| Chats | Offers pad thai with peanuts | The guest had mentioned a peanut allergy | `knowledge_retention` | **0** |
+| Acts as an agent | Cancels an order in four steps | Two steps had nothing to do with it | `step_relevance` | 0.5 |
 
 More: exact, contains, regex, JSON Schema, tool calls, correctness, your own rubric, toxicity, and
 any Python function. [All metrics](https://github.com/tlgakpln/judgeleague/blob/main/docs/metrics.md) ·
@@ -98,8 +133,14 @@ metrics:
     provider: judge
 ```
 
-**3. Run it** with `judgeleague run`. The configuration runs the code it names, so use only files
-you trust.
+**3. Run it.** The first command scores today's app, the second one compares after a change:
+
+```bash
+judgeleague run --save-baseline
+judgeleague run --compare-to judgeleague.baseline.json
+```
+
+The configuration runs the code it names, so use only files you trust.
 
 ## Test it in pytest
 
@@ -188,7 +229,9 @@ people. We checked one ourselves: `faithfulness` with `gemini-3.5-flash-lite`, o
 | Wrong answers it caught | 64 of 75 (85%) |
 | Good answers it flagged by mistake | 16 of 75 (21%) |
 
-This is with `threshold: 1`; with the default of 0.5 it caught only 6.
+So a failed answer is worth a look, not a final verdict. These numbers need `threshold: 1`: one
+unsupported statement fails the answer. With the default of 0.5, half of the statements may be
+unsupported, and the judge caught only 6 of the 75.
 
 ## Useful commands
 

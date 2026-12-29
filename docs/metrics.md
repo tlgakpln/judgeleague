@@ -74,10 +74,9 @@ be right. Repeat it with `tests/live/ragtruth.py`.
 
 Does the answer match the picture? The judge splits the output into statements and marks each as
 visible in the images or not, like `faithfulness` with images instead of text. It reads the image
-attachments of the test case, and the judge model must accept images:
+attachments of the test case, and the judge model must accept images. In the dataset:
 
 ```yaml
-# dataset.yaml
 - id: chart
   input: What does the chart show?
   attachments:

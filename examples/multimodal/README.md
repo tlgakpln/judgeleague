@@ -39,13 +39,17 @@ and *"Our shop was founded in 2015 in Izmir."*
 
 <img src="chart.png" alt="Bar chart: a short red bar, a tall blue bar and a middle green bar" width="360">
 
+The metric, in `image.yaml`:
+
 ```yaml
-# image.yaml
 metrics:
   - kind: image_faithfulness
     provider: judge           # a model that can see
+```
 
-# image.dataset.yaml
+A test case, in `image.dataset.yaml`:
+
+```yaml
 - id: tallest
   input: Which bar is the tallest?
   attachments: [{kind: image, uri: chart.png, mime: image/png}]
@@ -62,13 +66,17 @@ metrics:
 
 The judge listens to the attached recording (wav or mp3) and checks every statement against it.
 
+The metric, in `audio.yaml`:
+
 ```yaml
-# audio.yaml
 metrics:
   - kind: audio_faithfulness
     provider: judge           # a model that can listen
+```
 
-# audio.dataset.yaml
+A test case, in `audio.dataset.yaml`:
+
+```yaml
 - id: cancel-ok
   input: What does the caller want?
   attachments: [{kind: audio, uri: cancel.wav, mime: audio/wav}]

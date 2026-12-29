@@ -4,25 +4,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 semantic versioning; while the version is 0.x, a public name is removed only after one minor
 release with a `DeprecationWarning`.
 
-## [Unreleased]
-
-### Added
-
-- `step_efficiency`: the share of the tool calls that do not repeat an earlier call; no judge
-  needed. `ignore` names tools whose repeats are fine.
-- `step_relevance`: the share of the recorded steps that the judge finds useful towards the user's
-  goal. Not validated against human labels.
-- `knowledge_retention`: whether the output respects what the user said earlier in the
-  conversation. Not validated against human labels.
-- `judgeleague check` has three new kinds of damage: `repeated_calls`, `unrelated_steps` and
-  `asks_again`.
-- `tests/live/ragtruth.py`: how often `faithfulness` agrees with people on 150 answers of RAGTruth.
-
-### Fixed
-
-- `report --labels` and `calibrate` compare your labels with the judge at the metric's `threshold`.
-  Before, they always used 0.5, so a judge of a share, such as `faithfulness`, could look useless.
-
 ## [0.2.0] - 2026-12-29
 
 ### Added
@@ -36,6 +17,15 @@ release with a `DeprecationWarning`.
 - `word_accuracy`: 1 - word error rate, for transcripts; no judge needed.
 - `requests_per_minute` for providers, to stay below a quota. The wait that Gemini names in a
   rate-limit error is respected.
+- `step_efficiency`: the share of the tool calls that do not repeat an earlier call; no judge
+  needed. `ignore` names tools whose repeats are fine.
+- `step_relevance`: the share of the recorded steps that the judge finds useful towards the user's
+  goal. Not validated against human labels.
+- `knowledge_retention`: whether the output respects what the user said earlier in the
+  conversation. Not validated against human labels.
+- `judgeleague check` has three new kinds of damage: `repeated_calls`, `unrelated_steps` and
+  `asks_again`.
+- `tests/live/ragtruth.py`: how often `faithfulness` agrees with people on 150 answers of RAGTruth.
 - Examples with text, images and sound in `examples/multimodal`.
 
 ### Fixed
@@ -44,6 +34,8 @@ release with a `DeprecationWarning`.
   Before, the model got only the text, without a warning.
 - When a metric could not be measured, `run` now names the first reason, such as a missing file.
 - A clear improvement in which single cases got worse is reported as `IMPROVED`, not `NOT PROVEN`.
+- `report --labels` and `calibrate` compare your labels with the judge at the metric's `threshold`.
+  Before, they always used 0.5, so a judge of a share, such as `faithfulness`, could look useless.
 
 ## [0.1.1] - 2026-12-27
 

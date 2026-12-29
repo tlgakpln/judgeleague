@@ -34,8 +34,6 @@ jobs:
         include:
           - { os: windows-latest, python: "3.15", suite: unit }
           - { os: windows-latest, python: "3.15", suite: statistics }
-          - { os: macos-latest, python: "3.15", suite: unit }
-          - { os: macos-latest, python: "3.15", suite: statistics }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7

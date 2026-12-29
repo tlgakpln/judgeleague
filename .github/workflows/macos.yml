@@ -1,0 +1,25 @@
+name: macOS
+
+# Apart from ci.yml, which a release waits for: GitHub often has no macOS machine to give and
+# then cancels the job before it starts. Look at the last result before you push a version tag.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.15"
+      - run: pip install -e ".[dev]"
+      - run: pytest -q --ignore=tests/trust
+      - run: pytest -q tests/trust

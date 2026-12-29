@@ -9,7 +9,7 @@ import numpy as np
 from judgeleague.core.report_types import CalibrationReport, JudgeTrial
 from judgeleague.core.types import Run
 from judgeleague.metrics.base import Metric
-from judgeleague.trust.collect import ScoredCase, collect_scores
+from judgeleague.trust.collect import PASS_THRESHOLD, ScoredCase, collect_scores, thresholds_for
 from judgeleague.trust.labels import agreement_over, check_labels, judged_value, on_scale
 from judgeleague.trust.paired import compare_paired
 
@@ -61,8 +61,10 @@ def _split(scale: str, items: list, groups: Mapping, seed: int):
     return halves, None
 
 
-def _measured(trial: JudgeTrial, scale: str, items: list, cases: dict, alpha: float) -> None:
-    result, _ = agreement_over(scale, items, cases, alpha)
+def _measured(
+    trial: JudgeTrial, scale: str, items: list, cases: dict, threshold: float, alpha: float
+) -> None:
+    result, _ = agreement_over(scale, items, cases, threshold, alpha)
     trial.n_measured = result.n
     trial.kappa, trial.kappa_low, trial.kappa_high = result.kappa, result.low, result.high
     if rate := result.tpr:
@@ -71,7 +73,9 @@ def _measured(trial: JudgeTrial, scale: str, items: list, cases: dict, alpha: fl
         trial.tnr, trial.tnr_low, trial.tnr_high = rate.mean, rate.low, rate.high
 
 
-def _matches(scale: str, items: list, cases: dict[str, ScoredCase]) -> dict[str, list[float]]:
+def _matches(
+    scale: str, items: list, cases: dict[str, ScoredCase], threshold: float
+) -> dict[str, list[float]]:
     """{case id: closeness to the human label, 0-1, per item}; an invalid score counts as 0."""
     found: dict[str, list[float]] = {}
     for case_id, sample_id, label in items:
@@ -79,9 +83,9 @@ def _matches(scale: str, items: list, cases: dict[str, ScoredCase]) -> dict[str,
         if value is None:
             match = 0.0
         elif scale == "binary":
-            match = float(on_scale(value, scale) == label)
+            match = float(on_scale(value, scale, threshold) == label)
         else:  # quadratic, as the weighted kappa
-            match = 1 - ((on_scale(value, scale) - label) / 4) ** 2
+            match = 1 - ((on_scale(value, scale, threshold) - label) / 4) ** 2
         found.setdefault(case_id, []).append(match)
     return found
 
@@ -113,6 +117,7 @@ async def acalibrate(
     labels: Mapping[str, int],
     judges: Mapping[str, Metric],
     *,
+    pass_threshold: float | Mapping[str, float] = PASS_THRESHOLD,
     seed: int = 0,
     concurrency: int = 8,
     max_cost_usd: float | None = None,
@@ -127,6 +132,7 @@ async def acalibrate(
         raise ValueError("give at least one judge metric")
     if not labels:
         raise ValueError("there are no human labels")
+    thresholds = thresholds_for(judges, pass_threshold)
     owners = {s.id: s.test_case_id for s in run.samples}
     cases_of_run = {c.id for c in run.cases}
     scale, items = check_labels("calibrate", labels, None, owners, cases_of_run)
@@ -184,13 +190,13 @@ async def acalibrate(
             )
     if halves is None:
         for trial in trials:
-            _measured(trial, scale, items, scored[trial.name], alpha)
+            _measured(trial, scale, items, scored[trial.name], thresholds[trial.name], alpha)
         if len(trials) == 1:
             report.winner = trials[0].name
         else:
             report.warnings.append(f"no judge was chosen: {why_not}")
     else:
-        _choose(report, halves, scored, groups, alpha)
+        _choose(report, halves, scored, groups, thresholds, alpha)
     return report
 
 
@@ -199,6 +205,7 @@ def _choose(
     halves: Sequence[list],
     scored: Mapping[str, dict],
     groups: Mapping[str, str | None],
+    thresholds: Mapping[str, float],
     alpha: float,
 ) -> None:
     """Pick on the first half, then measure the pick and the runner-up on the second."""
@@ -207,7 +214,9 @@ def _choose(
     report.n_selection = len({case for case, _, _ in selection})
     report.n_measurement = len({case for case, _, _ in measurement})
     for trial in report.judges:
-        result, _ = agreement_over(scale, selection, scored[trial.name], alpha)
+        result, _ = agreement_over(
+            scale, selection, scored[trial.name], thresholds[trial.name], alpha
+        )
         trial.selection_kappa = result.kappa
     total = len(selection) + len(measurement)
     able = [
@@ -228,7 +237,7 @@ def _choose(
     )
     winner = order[0]
     report.winner = winner.name
-    _measured(winner, scale, measurement, scored[winner.name], alpha)
+    _measured(winner, scale, measurement, scored[winner.name], thresholds[winner.name], alpha)
     if winner.kappa is None:
         report.warnings.append(f"kappa of {winner.name} could not be measured")
     elif cast(float, winner.kappa_low) < _POOR_KAPPA:
@@ -242,8 +251,8 @@ def _choose(
         return
     report.runner_up = order[1].name
     found = compare_paired(
-        _matches(scale, measurement, scored[order[1].name]),
-        _matches(scale, measurement, scored[winner.name]),
+        _matches(scale, measurement, scored[order[1].name], thresholds[order[1].name]),
+        _matches(scale, measurement, scored[winner.name], thresholds[winner.name]),
         groups,
         alpha,
     )
@@ -262,7 +271,8 @@ def calibrate(
 
     labels: {case or sample id: 0/1 or 1-5}; judges: {name: judge metric}. The labels are
     split by case, stratified by label: the judge is chosen on one half and its kappa, TPR
-    and TNR come from the other. The app is not called. options: seed, concurrency,
+    and TNR come from the other. The app is not called. options: pass_threshold
+    (the score that counts as label 1; one value or {judge name: value}), seed, concurrency,
     max_cost_usd (over all judges) and alpha.
     """
     from judgeleague.execution import run_sync

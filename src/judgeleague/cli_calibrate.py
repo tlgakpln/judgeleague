@@ -138,6 +138,7 @@ def calibrate(
     judges = {name: judges[name] for name in metric or judges}
     if not judges:
         raise ValueError(f"{config} defines no judge metric")
+    known = {k: v for k, v in configured.thresholds.items() if k in judges}
     say(f"{len(judges)} judge(s) x {len(given)} labelled item(s)", err=True)
 
     async def score():
@@ -146,6 +147,7 @@ def calibrate(
                 found,
                 given,
                 judges,
+                pass_threshold=known or 0.5,
                 seed=seed,
                 concurrency=configured.concurrency,
                 max_cost_usd=configured.max_cost_usd if max_cost is None else max_cost,

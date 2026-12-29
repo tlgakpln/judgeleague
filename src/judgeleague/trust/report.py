@@ -134,7 +134,7 @@ def _report(
 
     paired: dict = {}
     if labelled:
-        paired, reason = add_labels(report, scored, labelled, cases, alpha)
+        paired, reason = add_labels(report, scored, labelled, cases, threshold, alpha)
         if skipped := len(labelled[1]) - (report.n_labels or 0):
             notes.append(f"{skipped} labelled item(s) have no valid score; left out of agreement")
         if report.judge_agreement is None:

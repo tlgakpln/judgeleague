@@ -80,6 +80,7 @@ def add_labels(
     scored: list[ScoredCase],
     labelled: tuple[str, list],
     cases: dict[str, ScoredCase],
+    threshold: float,
     alpha: float,
 ) -> tuple[dict, str | None]:
     """Fill agreement and corrected mean.
@@ -88,7 +89,7 @@ def add_labels(
     """
     paired = _labelled_cases(*labelled, cases)
     _correct(report, scored, labelled[0], paired, alpha)
-    result, _ = agreement_over(*labelled, cases, alpha)
+    result, _ = agreement_over(*labelled, cases, threshold, alpha)
     report.label_scale, report.n_labels = result.scale, result.n
     report.judge_agreement = result.kappa
     report.judge_agreement_low, report.judge_agreement_high = result.low, result.high

@@ -363,6 +363,10 @@ All of them have users and a community. JudgeLeague is new.
 - **Sound: two early metrics.** `audio_faithfulness` was tried on four answers about two synthetic
   recordings. Nothing measures speech your app *produces*: voice, tone, speed or interruptions.
 - **No video and no robot metrics.**
+- **One metric has been compared with people.** `faithfulness` with `gemini-3.5-flash-lite` caught
+  64 of 75 answers with an unsupported passage and wrongly flagged 16 of 75 good ones
+  ([how it was measured](https://github.com/tlgakpln/judgeleague/blob/main/docs/metrics.md#compared-with-people)).
+  This needs `threshold: 1`; with the default 0.5 it caught 6. No other judge metric has been checked.
 - **Judge prompts are in English.** How well a judge handles other languages is not measured;
   `calibrate` shows it on your data.
 - **The `anthropic` and `openai` providers are not tested against the live APIs.**

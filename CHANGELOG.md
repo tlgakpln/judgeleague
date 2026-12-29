@@ -16,6 +16,12 @@ release with a `DeprecationWarning`.
   conversation. Not validated against human labels.
 - `judgeleague check` has three new kinds of damage: `repeated_calls`, `unrelated_steps` and
   `asks_again`.
+- `tests/live/ragtruth.py`: how often `faithfulness` agrees with people on 150 answers of RAGTruth.
+
+### Fixed
+
+- `report --labels` and `calibrate` compare your labels with the judge at the metric's `threshold`.
+  Before, they always used 0.5, so a judge of a share, such as `faithfulness`, could look useless.
 
 ## [0.2.0] - 2026-12-29
 

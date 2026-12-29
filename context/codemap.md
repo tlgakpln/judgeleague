@@ -29,7 +29,7 @@ src/judgeleague/cli_base.py — What the commands share: the typer app, error ha
 src/judgeleague/cli_calibrate.py — judgeleague label, report and calibrate: human labels for a stored run.
   L35-61 def label(run: RunArgument, out: Annotated[Path, typer.Option(help="File to write.")] = Path("labels.csv"), n: Annotated[int, typer.Option("--n", min=1, help="Cases to draw.")] = 50, metric: Annotated[ str | None, typer.Option(help="Draw among the cases this metric scored.") ] = None, seed: Annotated[int, typer.Option(help="Another seed draws other cases.")] = 0, delimiter: Annotated[ str, typer.Option(help='Column separator; many spreadsheets need ";".') ] = ",", config: ConfigOption = Path(CONFIG)) -> None
   L64-105 def report(run: RunArgument, labels: Annotated[ Path | None, typer.Option(help="The filled labels file (CSV with id and label).") ] = None, metric: Annotated[ str | None, typer.Option(help="Metric the labels are about, if the run has several.") ] = None, config: ConfigOption = Path(CONFIG), as_json: JsonOption = False) -> None
-  L108-158 def calibrate(run: RunArgument, labels: LabelsOption, metric: Annotated[ list[str] | None, typer.Option(help="Judge metric of CONFIG to compare; default: all of them."), ] = None, seed: Annotated[int, typer.Option(help="How the labels are split.")] = 0, max_cost: Annotated[float | None, typer.Option(help="Stop at this cost in USD.")] = None, config: ConfigOption = Path(CONFIG), as_json: JsonOption = False) -> None
+  L108-160 def calibrate(run: RunArgument, labels: LabelsOption, metric: Annotated[ list[str] | None, typer.Option(help="Judge metric of CONFIG to compare; default: all of them."), ] = None, seed: Annotated[int, typer.Option(help="How the labels are split.")] = 0, max_cost: Annotated[float | None, typer.Option(help="Stop at this cost in USD.")] = None, config: ConfigOption = Path(CONFIG), as_json: JsonOption = False) -> None
 src/judgeleague/cli_check.py — judgeleague rejudge and check: score a stored run again, and test its metrics.
   L50-113 def rejudge(run: RunArgument, metric: _MetricOption = None, max_cost: _CostOption = None, config: ConfigOption = Path(CONFIG), as_json: JsonOption = False) -> None
   L116-184 def check(run: RunArgument, metric: _MetricOption = None, perturbation: Annotated[ list[str] | None, typer.Option( help="Change to try, repeatable. For a rubric or custom metric it must lower " "the score (controls excepted)." ), ] = None, n: Annotated[int, typer.Option("--n", min=1, help="Good outputs to damage.")] = 30, seed: Annotated[int, typer.Option(help="Another seed draws other outputs.")] = 0, max_cost: _CostOption = None, config: ConfigOption = Path(CONFIG), as_json: JsonOption = False) -> None
@@ -325,8 +325,8 @@ src/judgeleague/trust/bias.py — Bias hints from stored data only: longer answe
   L92-104 def family_hint(judges: Iterable[str], models: Iterable[str]) -> tuple[bool, str | None]
 src/judgeleague/trust/calibration.py — calibrate(): pick a judge on one half of the human labels and measure it on the other.
   L26-36 def split_cases(strata: Mapping[str, int], seed: int = 0) -> tuple[set[str], set[str]]
-  L111-194 async def acalibrate(run: Run, labels: Mapping[str, int], judges: Mapping[str, Metric], *, seed: int = 0, concurrency: int = 8, max_cost_usd: float | None = None, alpha: float = 0.05) -> CalibrationReport
-  L255-270 def calibrate(run: Run, labels: Mapping[str, int], judges: Mapping[str, Metric], **options: Any) -> CalibrationReport
+  L115-200 async def acalibrate(run: Run, labels: Mapping[str, int], judges: Mapping[str, Metric], *, pass_threshold: float | Mapping[str, float] = PASS_THRESHOLD, seed: int = 0, concurrency: int = 8, max_cost_usd: float | None = None, alpha: float = 0.05) -> CalibrationReport
+  L264-280 def calibrate(run: Run, labels: Mapping[str, int], judges: Mapping[str, Metric], **options: Any) -> CalibrationReport
 src/judgeleague/trust/collect.py — Scores of a run arranged by metric and case, and per-case pass rates.
   L14-26 class ScoredSample
     L22-26 def value(self) -> float | None
@@ -352,12 +352,12 @@ src/judgeleague/trust/dist.py — Student t, beta and binomial functions, so tha
   L71-77 def poisson_lower(k: int, alpha: float) -> float
 src/judgeleague/trust/label_report.py — What human labels and stored outputs add to a trust report: agreement, correction, bias.
   L55-75 def add_bias(report: TrustReport, scored: list[ScoredCase], paired: dict, outputs: Mapping[str, str], judges: set[str], models: set[str]) -> None
-  L78-99 def add_labels(report: TrustReport, scored: list[ScoredCase], labelled: tuple[str, list], cases: dict[str, ScoredCase], alpha: float) -> tuple[dict, str | None]
+  L78-100 def add_labels(report: TrustReport, scored: list[ScoredCase], labelled: tuple[str, list], cases: dict[str, ScoredCase], threshold: float, alpha: float) -> tuple[dict, str | None]
 src/judgeleague/trust/labels.py — Human labels: checks, agreement with the judge, and the file a person fills in.
   L20-42 def check_labels(metric: str, given: Mapping[str, int], scale: str | None, owners: Mapping[str, str], cases) -> tuple[str, list[tuple[str, str | None, int]]]
   L45-49 def judged_value(case: ScoredCase, sample_id: str | None) -> float | None
-  L52-54 def on_scale(value: float, scale: str) -> int
-  L57-72 def agreement_over(scale: str, items: list, cases: Mapping[str, ScoredCase], alpha: float = 0.05) -> tuple[Agreement, int]
+  L52-54 def on_scale(value: float, scale: str, threshold: float) -> int
+  L57-72 def agreement_over(scale: str, items: list, cases: Mapping[str, ScoredCase], threshold: float, alpha: float = 0.05) -> tuple[Agreement, int]
   L110-138 def sample_for_labeling(run: Run, n: int, seed: int = 0, metric: str | None = None) -> list[dict]
   L149-166 def write_labels_file(rows: Iterable[Mapping], path: str | Path, overwrite: bool = False, delimiter: str = ",") -> Path
   L169-226 def read_labels(path: str | Path, run: Run | None = None, encoding: str = "utf-8-sig") -> dict[str, int]

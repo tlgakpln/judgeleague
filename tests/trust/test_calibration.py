@@ -4,11 +4,13 @@ import json
 
 import pytest
 
-from judgeleague.core.types import Run, Sample, TestCase
+from judgeleague.core.types import MetricResult, Run, Sample, Score, TestCase
 from judgeleague.execution import BudgetExceededError
+from judgeleague.metrics.base import BaseMetric
 from judgeleague.metrics.rubric import Rubric
 from judgeleague.render import to_json, to_text
 from judgeleague.trust.calibration import calibrate, split_cases
+from judgeleague.trust.report import trust_report
 
 
 def _run(n=80):
@@ -95,3 +97,27 @@ def test_unknown_labels_cost_nothing(fake_judge):
     with pytest.raises(ValueError, match="unknown case or sample ids"):
         calibrate(_run(), {"nope": 1}, {"one": Rubric("c", provider=provider)})
     assert not provider.calls
+
+
+def test_the_pass_threshold_decides_what_the_labels_are_compared_with():
+    class Share(BaseMetric):
+        kind = "share"
+        judge_id = "fake:share"
+
+        async def _evaluate(self, case, sample, repeat):
+            return MetricResult(value=0.8 if "WRONG" in sample.output else 1)
+
+    run = _run()
+    judge = Share()
+    loose = calibrate(run, _labels(run), {"share": judge}).judges[0]
+    strict = calibrate(run, _labels(run), {"share": judge}, pass_threshold={"share": 1}).judges[0]
+    assert (loose.tnr, strict.tnr, strict.kappa) == (0, 1, 1)
+
+    scores = [
+        Score(sample_id=s.id, metric="share", value=0.8 if "WRONG" in s.output else 1)
+        for s in run.samples
+    ]
+    scored = run.model_copy(update={"scores": scores})
+    labels = {"share": _labels(run)}
+    assert trust_report(scored, labels)[0].tnr == 0
+    assert trust_report(scored, labels, pass_threshold=1)[0].tnr == 1

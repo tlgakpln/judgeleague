@@ -49,13 +49,13 @@ def judged_value(case: ScoredCase, sample_id: str | None) -> float | None:
     return next((s.value for s in case.samples if s.id == sample_id), None)
 
 
-def on_scale(value: float, scale: str) -> int:
-    """A judge score in 0-1 as a label of the human scale."""
-    return int(value >= 0.5) if scale == "binary" else round(1 + 4 * value)
+def on_scale(value: float, scale: str, threshold: float) -> int:
+    """A judge score in 0-1 as a label of the human scale; threshold is the score to pass."""
+    return int(value >= threshold) if scale == "binary" else round(1 + 4 * value)
 
 
 def agreement_over(
-    scale: str, items: list, cases: Mapping[str, ScoredCase], alpha: float = 0.05
+    scale: str, items: list, cases: Mapping[str, ScoredCase], threshold: float, alpha: float = 0.05
 ) -> tuple[Agreement, int]:
     """Agreement over the labelled items that have a judge score, and how many have none."""
     judge, human, keys, unscored = [], [], [], 0
@@ -65,7 +65,7 @@ def agreement_over(
         if value is None:
             unscored += 1
             continue
-        judge.append(on_scale(value, scale))
+        judge.append(on_scale(value, scale, threshold))
         human.append(label)
         keys.append(f"g:{case.group}" if case.group is not None else f"c:{case_id}")
     known = cast(Literal["binary", "ordinal"], scale)  # check_labels() allows only these

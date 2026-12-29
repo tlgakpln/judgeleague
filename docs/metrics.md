@@ -45,6 +45,31 @@ or not, in one call. The reason lists the unsupported ones. Invalid when there a
 when the output states no fact (a greeting, a pure refusal), or when the judge lists more than
 `max_statements` (default 50).
 
+**Set `threshold: 1` if one unsupported statement makes an answer wrong.** The value is a share: an
+answer with one invented fact among ten statements scores 0.9 and passes the default threshold of
+0.5.
+
+### Compared with people
+
+150 answers of [RAGTruth](https://github.com/ParticleMedia/RAGTruth) (MIT licence), judged by
+`gemini-3.5-flash-lite` in December 2026. People had marked every unsupported passage. The sample
+and the rules were fixed before the first result was seen: 25 answers with and 25 without a marked
+passage for each task, at most one answer per source.
+
+| | Pass at 1 | Pass at 0.5 (default) |
+|---|---|---|
+| Answers with an unsupported passage that were caught | 85% (95% interval 75% to 92%) | 8% (4% to 17%) |
+| Good answers that passed | 79% (68% to 87%) | 99% (93% to 100%) |
+| Cohen's kappa | 0.64 (0.50 to 0.76) | 0.07 (-0.01 to 0.14) |
+
+By task, at 1: kappa 0.56 for question answering, 0.68 for summaries, 0.68 for texts written from
+data; with 50 answers each, these differences may be chance.
+
+What this does not show: half of the sample is wrong on purpose, so in your data the share of false
+alarms among all alarms is probably higher. The answers are in English and come from models of 2023.
+Another judge model gives other numbers. People also miss passages, so some "false alarms" may
+be right. Repeat it with `tests/live/ragtruth.py`.
+
 ## image_faithfulness
 
 Does the answer match the picture? The judge splits the output into statements and marks each as

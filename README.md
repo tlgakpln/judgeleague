@@ -98,14 +98,14 @@ NOT PROVEN: 2 case(s) got worse, but this could be chance.
 
 A score goes from 0 (wrong) to 1 (right).
 
-| Your app | Example answer | Why this score | Metric | Score |
-|---|---|---|---|---|
-| Answers from documents | "The shop pays return shipping." | The document says the customer pays | `faithfulness` | **0** |
-| Looks at images | "The chart has five bars." | It has three | `image_faithfulness` | **0** |
-| Listens to calls | "The caller wants to cancel order 512." | The caller says exactly that | `audio_faithfulness` | 1 |
-| Writes transcripts | One wrong word in four | 3 of 4 words are right | `word_accuracy` | 0.75 |
-| Chats | Offers pad thai with peanuts | The guest had mentioned a peanut allergy | `knowledge_retention` | **0** |
-| Acts as an agent | Cancels an order in four steps | Two steps had nothing to do with it | `step_relevance` | 0.5 |
+| Your app | Example answer, and what is true | Metric | Score |
+|---|---|---|---|
+| Answers from documents | *"The shop pays return shipping."* The document says the customer pays. | `faithfulness` | **0** |
+| Looks at images | *"The chart has five bars."* It has three. | `image_faithfulness` | **0** |
+| Listens to calls | *"The caller wants to cancel order 512."* The caller says exactly that. | `audio_faithfulness` | 1 |
+| Writes transcripts | One wrong word in four. | `word_accuracy` | 0.75 |
+| Chats | Offers pad thai with peanuts. The guest had mentioned a peanut allergy. | `knowledge_retention` | **0** |
+| Acts as an agent | Cancels an order in four steps. Two of them had nothing to do with it. | `step_relevance` | 0.5 |
 
 More: exact, contains, regex, JSON Schema, tool calls, correctness, your own rubric, toxicity, and
 any Python function. [All metrics](https://github.com/tlgakpln/judgeleague/blob/main/docs/metrics.md) ·

@@ -115,12 +115,28 @@ class ImageFaithfulness(_StatementMetric):
     """
 
     prompt_file = "image_faithfulness"
+    media = "image"
 
     async def _grade(self, case: TestCase, sample: Sample, repeat: int) -> MetricResult:
-        if not any(file.kind == "image" for file in case.attachments):
-            return invalid("no image: the test case has no image attachment")
+        files = [file for file in case.attachments if file.kind == self.media]
+        if not isinstance(case.input, str):
+            parts = [p for m in case.input if not isinstance(m.content, str) for p in m.content]
+            files += [p.attachment for p in parts if p.type != "text" and p.type == self.media]
+        if not files:
+            return invalid(f"no {self.media}: the test case has no {self.media} attachment")
         blocks = case_blocks(case, sample, answers=[])
         return await self._supported_share(blocks, "the output", repeat)
+
+
+@register("audio_faithfulness")
+class AudioFaithfulness(ImageFaithfulness):
+    """The share of the output's factual statements that the input recordings support.
+
+    Like image_faithfulness, with the audio attachments; the judge model must accept audio.
+    """
+
+    prompt_file = "audio_faithfulness"
+    media = "audio"
 
 
 @register("context_recall")

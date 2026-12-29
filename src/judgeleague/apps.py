@@ -5,7 +5,7 @@ from collections.abc import Awaitable, Callable
 from typing import Any, cast
 
 from judgeleague.core.runner import current_repeat
-from judgeleague.core.types import Message, TestCase, TextPart
+from judgeleague.core.types import Attachment, AudioPart, ImagePart, Message, TestCase, TextPart
 from judgeleague.providers.base import Provider
 from judgeleague.providers.factory import create_provider
 
@@ -25,6 +25,14 @@ def _fill(text: str, case: TestCase, question: str) -> str:
     return _FIELD.sub(value, text)
 
 
+def _part(file: Attachment) -> ImagePart | AudioPart:
+    if file.kind == "image":
+        return ImagePart(attachment=file)
+    if file.kind == "audio":
+        return AudioPart(attachment=file)
+    raise ValueError(f"a prompt app can send images and audio, not {file.kind}: {file.uri}")
+
+
 def _messages(case: TestCase, template: str, system: str | None) -> list[Message]:
     history: list[Message] = []
     media = []
@@ -39,6 +47,7 @@ def _messages(case: TestCase, template: str, system: str | None) -> list[Message
         else:
             question = "\n".join(p.text for p in last.content if p.type == "text")
             media = [part for part in last.content if part.type != "text"]
+    media += [_part(file) for file in case.attachments]
     text = _fill(template, case, question)
     user = Message(role="user", content=[TextPart(text=text), *media] if media else text)
     if system is None:
@@ -51,6 +60,7 @@ def prompt_app(
 ) -> Callable[[TestCase], Awaitable[dict]]:
     """An app that sends `template` to a model.
 
+    Images and audio attached to the case go with it; a model that cannot read them fails.
     {input} and {contexts} are filled from the test case, in the template and in `system`.
     For a chat input the template replaces the last user message. params go to every call.
     """

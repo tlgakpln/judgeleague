@@ -1,0 +1,10 @@
+- id: cancel
+  input: Write down exactly what is said. Reply with the transcript only.
+  attachments: [{kind: audio, uri: cancel.wav, mime: audio/wav}]
+  expected: ["Please cancel my order number five one two.", "Please cancel my order number 512."]
+- id: address
+  input: Write down exactly what is said. Reply with the transcript only.
+  attachments: [{kind: audio, uri: address.wav, mime: audio/wav}]
+  expected:
+    - I want to change my delivery address to nine Oak Street.
+    - I want to change my delivery address to 9 Oak Street.

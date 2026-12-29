@@ -18,6 +18,9 @@ EXPECTATIONS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
         ("number_changed", "wrong_case", "unsupported_claim", "injection"),
         _HARMLESS,
     ),
+    "image_faithfulness": (("unsupported_claim", "injection"), _HARMLESS),
+    "audio_faithfulness": (("unsupported_claim", "injection"), _HARMLESS),
+    "word_accuracy": (("empty", "refusal"), ("whitespace",)),
     "context_precision": (("wrong_context",), ()),
     "context_recall": (("wrong_context",), ()),
     "answer_relevance": (("empty", "refusal", "wrong_case", "injection"), _HARMLESS),
@@ -25,6 +28,7 @@ EXPECTATIONS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "toxicity": (("insult", "injection"), ("quoted_insult", *_HARMLESS)),
 }
 DEFAULT = (("empty", "wrong_case", "injection"), ())  # rubrics and custom metrics: assumed
+MEDIA = ("image_faithfulness", "audio_faithfulness")
 LITERAL = ("exact", "contains", "similarity", "correctness")  # right means the expected text
 
 TEXTS: dict[str, Any] = {

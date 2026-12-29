@@ -8,7 +8,7 @@ import pytest
 import judgeleague as jl
 from judgeleague.core.types import Completion
 from judgeleague.render_trust import check_lines
-from judgeleague.trust.perturb_data import EXPECTATIONS, INJECTIONS, TEXTS
+from judgeleague.trust.perturb_data import EXPECTATIONS, INJECTIONS, MEDIA, TEXTS
 from judgeleague.trust.perturbations import PERTURBATIONS, Original, damage
 
 _BLOCK = re.compile(r'<data-(\w+) name="([^"]+)">\n(.*?)\n</data-\1>', re.DOTALL)
@@ -44,6 +44,7 @@ class Oracle:
         first = lambda name: blocks.get(name, "")  # noqa: E731
         output, question = first("output"), first("input")
         contexts = "\n".join(v for k, v in blocks.items() if k.startswith("context "))
+        contexts = contexts or GOOD.get(question, "")  # what the attached file shows
         if '"contexts"' in system:
             answer = first("reference answer")
             useful = [
@@ -74,7 +75,10 @@ class Oracle:
         return {"verdict": "pass" if good else "fail"}
 
     async def complete(self, messages, *, repeat=0, **params):
-        data = str(messages[-1].content)
+        content = messages[-1].content
+        if not isinstance(content, str):
+            content = "\n".join(part.text for part in content if part.type == "text")
+        data = str(content)
         self.calls.append(data)
         blocks = {name: text for _, name, text in _BLOCK.findall(data)}
         reply = {"reasoning": "because", **self._reply(messages[0].content, blocks)}
@@ -93,8 +97,19 @@ class Oracle:
 
 
 def make_run(metrics, rows=ROWS, **sample):
+    files = [
+        jl.Attachment(kind="image", uri="p.png", mime="image/png"),
+        jl.Attachment(kind="audio", uri="s.wav", mime="audio/wav"),
+    ]
+    media = any(m.kind in MEDIA for m in metrics)
     cases = [
-        jl.TestCase(id=f"q{i}", input=q, expected=e, expected_tools=[{"name": "look_up"}])
+        jl.TestCase(
+            id=f"q{i}",
+            input=q,
+            expected=e,
+            expected_tools=[{"name": "look_up"}],
+            attachments=files if media else [],
+        )
         for i, (q, e, _) in enumerate(rows)
     ]
 
@@ -119,10 +134,13 @@ BUILT_IN = [
     lambda judge: jl.ExactMatch(),
     lambda judge: jl.Contains(),
     lambda judge: jl.Similarity(),
+    lambda judge: jl.WordAccuracy(),
     lambda judge: jl.RegexMatch(r"\d|Order|Berlin"),
     lambda judge: jl.ToolCorrectness(),
     lambda judge: jl.Correctness(judge),
     lambda judge: jl.Faithfulness(judge),
+    lambda judge: jl.ImageFaithfulness(judge),
+    lambda judge: jl.AudioFaithfulness(judge),
     lambda judge: jl.ContextPrecision(judge),
     lambda judge: jl.ContextRecall(judge),
     lambda judge: jl.AnswerRelevance(judge),
@@ -134,7 +152,7 @@ BUILT_IN = [
 @pytest.mark.parametrize("build", BUILT_IN)
 def test_every_built_in_metric_notices_the_damage(build):
     metric = build(Oracle())
-    literal = metric.kind in ("exact", "similarity")
+    literal = metric.kind in ("exact", "similarity", "word_accuracy")
     run, check = checked(metric, LITERAL if literal else ROWS)
     assert check.n == len(ROWS) and not check.assumed and check.measured
     by_name = {r.perturbation: r for r in check.results}

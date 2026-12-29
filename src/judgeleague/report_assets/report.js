@@ -21,10 +21,15 @@
     return el("div", {}, el("h4", { textContent: title }),
       el("pre", { tabIndex: 0, textContent: text === "" ? "(empty)" : text }));
   }
+  function media([name, kind, src]) {
+    const player = kind === "image" ? el("img", { src, alt: name, loading: "lazy" })
+      : el("audio", { src, controls: true, preload: "none" });
+    return el("li", { className: "media" }, player, el("span", { className: "muted", textContent: name }));
+  }
   function list(title, items) {
     if (!items || !items.length) return null;
     return el("div", {}, el("h4", { textContent: title }),
-      el("ul", {}, ...items.map((t) => el("li", { textContent: t }))));
+      el("ul", {}, ...items.map((t) => (Array.isArray(t) ? media(t) : el("li", { textContent: t })))));
   }
   function texts(title, items) {
     if (!items) return null;

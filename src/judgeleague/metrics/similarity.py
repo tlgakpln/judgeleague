@@ -1,8 +1,15 @@
-"""Edit similarity to the expected answer, without a model."""
+"""Edit similarity and word accuracy against the expected answer, without a model."""
+
+import re
+import unicodedata
+
+import regex
 
 from judgeleague.core.types import MetricResult, Sample, TestCase
-from judgeleague.metrics.base import invalid, register
+from judgeleague.metrics.base import BaseMetric, invalid, register
 from judgeleague.metrics.reference import ExactMatch, _answers
+
+_MAX_WORDS = 20_000
 
 
 def _distance(a: str, b: str) -> int:
@@ -64,3 +71,39 @@ class Similarity(ExactMatch):
         )
         reason = f"{edits} edits from the closest expected answer" if edits else None
         return MetricResult(value=value, raw=edits, unit="edits", reason=reason)
+
+
+def _word_list(text: str) -> list[str]:
+    """Lower-case words without punctuation; an apostrophe inside a word is dropped."""
+    text = re.sub(r"(?<=\w)['\u2019](?=\w)", "", unicodedata.normalize("NFKC", text).casefold())
+    return regex.findall(r"[\p{L}\p{M}\p{N}]+", text)
+
+
+@register("word_accuracy")
+class WordAccuracy(BaseMetric):
+    """1 - word error rate (WER), not below 0: for transcripts of speech.
+
+    WER = (wrong + missing + extra words) / words of the expected transcript, against the
+    closest expected answer. Case and punctuation do not count; "nine" and "9" are different
+    words, so write the expected transcript the way your system writes numbers.
+    """
+
+    async def _evaluate(self, case: TestCase, sample: Sample, repeat: int) -> MetricResult:
+        answers = [words for answer in _answers(case) if (words := _word_list(answer))]
+        if not answers:
+            return invalid("the test case has no expected words")
+        output = _word_list(sample.output)
+        if max(map(len, [output, *answers])) > _MAX_WORDS:
+            return invalid(f"a text is longer than {_MAX_WORDS} words")
+        codes: dict[str, str] = {}  # one character per word, so that _distance counts words
+
+        def coded(words: list[str]) -> str:
+            return "".join(codes.setdefault(word, chr(len(codes))) for word in words)
+
+        rate, errors = min(
+            (errors / len(answer), errors)
+            for answer in answers
+            for errors in [_distance(coded(output), coded(answer))]
+        )
+        reason = f"{errors} word error(s), WER {rate:.2f}" if errors else None
+        return MetricResult(value=max(0.0, 1 - rate), raw=rate, unit="WER", reason=reason)

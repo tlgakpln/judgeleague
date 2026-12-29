@@ -39,6 +39,7 @@ if TYPE_CHECKING:  # for type checkers; at run time __getattr__ loads a name on 
     from judgeleague.importers import load_results
     from judgeleague.metrics import (
         AnswerRelevance,
+        AudioFaithfulness,
         BaseMetric,
         Contains,
         ContextPrecision,
@@ -55,6 +56,7 @@ if TYPE_CHECKING:  # for type checkers; at run time __getattr__ loads a name on 
         TaskCompletion,
         ToolCorrectness,
         Toxicity,
+        WordAccuracy,
         create_metric,
         invalid,
         metric,
@@ -86,6 +88,8 @@ __version__ = "0.2.0"
 
 _MODULES = {
     "AnswerRelevance": "metrics",
+    "AudioFaithfulness": "metrics",
+    "WordAccuracy": "metrics",
     "ContextPrecision": "metrics",
     "ContextRecall": "metrics",
     "Faithfulness": "metrics",
@@ -166,6 +170,8 @@ _MODULES = {
 
 __all__ = [
     "AnswerRelevance",
+    "AudioFaithfulness",
+    "WordAccuracy",
     "Anthropic",
     "Attachment",
     "BaseMetric",

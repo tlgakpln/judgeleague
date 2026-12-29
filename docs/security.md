@@ -38,6 +38,8 @@ Elsewhere, the library treats outputs as data:
 - Nothing in an output, a dataset row or an imported result file is executed.
 - Terminal output escapes control characters.
 - The HTML report escapes all text, and its content security policy blocks every network request.
+- `judgeleague serve` listens on 127.0.0.1 only, changes nothing, and hands out stored runs and the
+  local images and recordings they name, no other file. Other users of the same machine can open it.
 - Cells that a spreadsheet would run as a formula get a leading `'` in label files.
 - Regular expressions, including the patterns of a JSON schema, run with a time limit.
 

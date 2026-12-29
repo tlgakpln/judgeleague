@@ -249,3 +249,31 @@ def test_backoff_does_not_hold_a_slot(server):
     asyncio.run(run())
     assert server.started[:2] == [0, 0]
     assert server.started[2] >= 0.5
+
+
+def test_requests_per_minute_spreads_the_starts(server):
+    time = _Time()
+    server.now = lambda: time.now
+
+    async def run():
+        server.gate.set()
+        provider = server.provider(requests_per_minute=15, sleep=time.sleep, clock=server.now)
+        await time.run(*(provider.complete(_ASK, repeat=n) for n in range(4)))
+
+    asyncio.run(run())
+    assert server.started == [0, 4, 8, 12]
+
+
+def test_the_wait_named_in_a_gemini_error_is_used(server):
+    time = _Time()
+    server.now = lambda: time.now
+
+    async def run():
+        server.gate.set()
+        details = [{"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": "31s"}]
+        server.replies = [httpx.Response(429, json={"error": {"details": details}})]
+        provider = server.provider(sleep=time.sleep, clock=server.now)
+        await time.run(provider.complete(_ASK))
+
+    asyncio.run(run())
+    assert 31 <= server.started[1] <= 32

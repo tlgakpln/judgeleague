@@ -1,0 +1,10 @@
+# Here the model itself is under test: it gets the recording and writes down what it hears.
+dataset: transcribe.dataset.yaml
+app:
+  provider: listener
+  prompt: "{input}"
+providers:
+  listener:
+    id: gemini:gemini-3.5-flash-lite   # reads GEMINI_API_KEY
+    requests_per_minute: 15
+metrics: [word_accuracy]   # 1 - word error rate; needs no judge

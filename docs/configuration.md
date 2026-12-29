@@ -90,6 +90,7 @@ app:
 | `price` | `[input, output]` in USD per million tokens. Needed for cost figures and limits. |
 | `cache` | Reuse stored answers. Default: on for judges, off for the app. |
 | `timeout`, `max_retries`, `max_concurrency` | Per provider. |
+| `requests_per_minute` | Spread the calls to stay below a quota, for example `15` for a free Gemini key. |
 
 API keys cannot be written in this file; a key such as `api_key` is refused. With a custom
 `base_url` on another host, the default key variable is not read, so set `api_key_env`.
@@ -118,6 +119,7 @@ There are no metric weights and no combined score, on purpose.
 | `regex` | `pattern`, `full_match`, `ignore_case` | no |
 | `json_schema` | `schema`, `allow_fence` | no |
 | `similarity` | `ignore_case`, `ignore_whitespace`, `max_length` (edit distance, not meaning) | no |
+| `word_accuracy` | none (1 - word error rate, for transcripts) | no |
 | `tool_correctness` | `check_arguments`, `ordered`, `allow_extra` | no |
 | `correctness` | `lang`, `judge_params` | yes |
 | `rubric` | `criteria`, `scale: binary` or `1-5`, `examples`, `include_steps`, `lang`, `judge_params` | yes |

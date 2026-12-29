@@ -150,10 +150,9 @@ runtime plugin.
 1. Copy `src/judgeleague/metrics/prompts/en/` to `prompts/<code>/` and translate the text.
 2. Keep the file names, the YAML keys, the `$placeholders` and the JSON field names
    (`reasoning`, `verdict`, `score`) as they are.
-3. The folder holds: `judge.yaml`, `answer_relevance.yaml`, `context_precision.yaml`,
-   `context_recall.yaml`, `correctness.yaml`, `faithfulness.yaml`, `image_faithfulness.yaml`,
-   `rubric.yaml`,
-   `task_completion.yaml`, `toxicity.yaml`.
+3. The folder holds: `judge.yaml`, `answer_relevance.yaml`, `audio_faithfulness.yaml`,
+   `context_precision.yaml`, `context_recall.yaml`, `correctness.yaml`, `faithfulness.yaml`,
+   `image_faithfulness.yaml`, `rubric.yaml`, `task_completion.yaml`, `toxicity.yaml`.
 4. `lang: <code>` then works for every judge metric.
 5. For test set generation, add `src/judgeleague/synth/prompts/<code>/` too.
 6. Say that it is not validated until a person has labelled outputs in that language and

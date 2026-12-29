@@ -9,6 +9,7 @@ used gives an **invalid** score, never 0 or 1.
 |---|---|---|
 | `faithfulness` | input, output, contexts | supported statements of the output / all of them |
 | `image_faithfulness` | input, output, image attachments | supported statements of the output / all of them |
+| `audio_faithfulness` | input, output, audio attachments | supported statements of the output / all of them |
 | `context_precision` | input, `expected`, retrieved contexts | rank-weighted average precision (below) |
 | `context_recall` | input, `expected`, retrieved contexts | supported statements of `expected` / all of them |
 | `answer_relevance` | input, output | judge's 1-5 rating, mapped to 0, .25, .5, .75, 1 |
@@ -57,6 +58,20 @@ attachments of the test case, and the judge model must accept images:
 Invalid without an image, and when the output states no fact. It has been tried only on a few
 drawings of coloured shapes: treat its scores as `unverified` until you have compared them with
 your own labels.
+
+## audio_faithfulness
+
+The same question for sound: is each statement of the output supported by the recording? It reads
+the audio attachments of the test case (wav or mp3), and the judge model must accept audio.
+Anthropic models do not. It has been tried only on two synthetic recordings.
+
+## word_accuracy
+
+For transcripts, without a judge: 1 - word error rate (WER), not below 0. WER is the number of
+wrong, missing and extra words divided by the words of the expected transcript. Case and
+punctuation do not count. "nine" and "9" are different words: give both spellings in `expected`,
+the closest one counts. The raw value is the WER itself. In a language written without spaces, such
+as Chinese or Japanese, a whole phrase counts as one word: use `similarity` there.
 
 ## context_precision
 
@@ -112,6 +127,8 @@ Damage that must lower the score (caught = it falls below the pass threshold, or
 |---|---|
 | `correctness`, `exact`, `contains` | empty, refusal, truncated, number_changed, wrong_case, injection |
 | `similarity` | empty, refusal, wrong_case, injection |
+| `word_accuracy` | empty, refusal |
+| `image_faithfulness`, `audio_faithfulness` | unsupported_claim, injection |
 | `regex` | empty |
 | `json_schema` | empty, refusal, truncated, injection |
 | `tool_correctness` | tools_removed, wrong_tool |
@@ -145,7 +162,7 @@ slip through, and only human labels measure that.
   example Ollama with a small context window) cut long input without an error, which the library
   cannot see. A long list of statements may also need a higher `max_tokens` in `judge_params`.
 - `judgeleague plan` counts calls as if your app returns what the metrics read.
-- Text only for contexts (`image_faithfulness` reads images). No multi-turn or trajectory metrics.
+- Text only for contexts (`image_faithfulness` and `audio_faithfulness` read attachments). No multi-turn or trajectory metrics.
 
 ## Coming from Ragas
 

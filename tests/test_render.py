@@ -49,6 +49,11 @@ def test_chance_is_said_in_the_first_line():
     assert "does not mean the runs are the same" in text
 
 
+def test_a_clear_improvement_is_not_called_unproven():
+    text = to_text(compare(_run([0] * 20 + [1] * 2), _run([1] * 20 + [0, 1], "b")))
+    assert text.startswith("IMPROVED: better than chance explains, but 1 case(s) got worse.")
+
+
 def test_json_is_stable_and_has_no_nan():
     result = compare(_run([1] * 3), _run([1] * 3, "b"))
     assert to_json(result) == to_json(result)

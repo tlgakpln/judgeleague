@@ -44,6 +44,10 @@ def _headline(result: RunComparison) -> list[str]:
         elif possible:
             names = ", ".join(m.metric for m in possible)
             lines += wrap(f"POSSIBLY BROKE: {names} is worse if invalid scores count as failures.")
+        elif regressed and all(m.verdict == "better" for m in result.metrics):
+            lines += wrap(
+                f"IMPROVED: better than chance explains, but {len(regressed)} case(s) got worse."
+            )
         elif regressed or lower:
             what = f"{len(regressed)} case(s) got worse"
             if not regressed:

@@ -110,6 +110,7 @@ cd examples/multimodal
 judgeleague run text.yaml
 judgeleague run image.yaml
 judgeleague run audio.yaml
+judgeleague run transcribe.yaml
 judgeleague serve --config text.yaml    # read every verdict and its reason
 ```
 
@@ -156,15 +157,13 @@ metrics:
 
 ### Sound: did it hear right?
 
-There is no special audio metric: a `rubric` judge listens to the attached recording (wav or mp3).
+The judge listens to the attached recording (wav or mp3) and checks every statement against it.
 
 ```yaml
 # audio.yaml
 metrics:
-  - kind: rubric
-    name: heard_right
+  - kind: audio_faithfulness
     provider: judge           # a model that can listen
-    criteria: The output agrees with what is said in the audio recording.
 
 # audio.dataset.yaml
 - id: cancel-ok
@@ -179,8 +178,24 @@ metrics:
 | [change my address to 9 Oak Street](https://github.com/tlgakpln/judgeleague/blob/main/examples/multimodal/address.wav) | The caller wants a new delivery address: 9 Oak Street. | 1.0 |
 | the same | The caller asks for a refund. | **0.0** |
 
-To measure your own model, make it the `app`: it gets the case with its attachments and returns
-its answer. These examples are tiny and easy (simple shapes, clear synthetic speech): they show
+### Test a model that sees or hears
+
+Make the model the `app`. It gets the images and recordings of each case, and `word_accuracy`
+(1 - word error rate) compares its transcript with yours, without a judge:
+
+```yaml
+# transcribe.yaml
+app:
+  provider: listener
+  prompt: "{input}"
+providers:
+  listener:
+    id: gemini:gemini-3.5-flash-lite
+    requests_per_minute: 15   # stay below a free quota
+metrics: [word_accuracy]
+```
+
+The model wrote down both recordings without a word error. These examples are tiny and easy (simple shapes, clear synthetic speech): they show
 how it works, not how accurate the judge is. Video and image generation are not covered.
 
 ## What each score comes with
@@ -296,7 +311,7 @@ accurate a judge is.
 | Command | Answers |
 |---|---|
 | `judgeleague view last` | One HTML file with every case. `--no-outputs` leaves your texts out. |
-| `judgeleague serve` | All runs in your browser, with before and after. This machine only. |
+| `judgeleague serve` | The verdict on your newest run, all runs and every case in your browser. This machine only. |
 | `judgeleague label last` | A file for you to label outputs; `report --labels` then corrects the score. |
 | `judgeleague calibrate last --labels labels.csv` | Which judge agrees best with you? |
 | `judgeleague check last` | Do the metrics notice damaged outputs? |
@@ -344,8 +359,9 @@ All of them have users and a community. JudgeLeague is new.
 - **It measures; it does not certify safety.** Zero violations in a test set is not "safe".
 - **Images: one early metric.** `image_faithfulness` asks whether the answer matches the picture.
   It has been tried only on six simple drawings (`gemini-3.5-flash-lite`, all as expected).
-- **No dedicated voice or robot metrics.** A rubric can listen to a recording; it was tried on
-  four synthetic ones only.
+- **Sound: two early metrics.** `audio_faithfulness` was tried on four answers about two synthetic
+  recordings. Nothing measures speech your app *produces*: voice, tone, speed or interruptions.
+- **No video and no robot metrics.**
 - **Judge prompts are in English.** How well a judge handles other languages is not measured;
   `calibrate` shows it on your data.
 - **The `anthropic` and `openai` providers are not tested against the live APIs.**

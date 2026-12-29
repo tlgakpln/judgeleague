@@ -182,6 +182,9 @@ def run(
         missing, slots = report.n_invalid or 0, len(cases) * repeats
         if report.n == 0 or missing > _MAX_INVALID * slots:
             say(f"could not measure {report.metric}: {missing} invalid scores", err=True)
+            bad = (s.reason for s in result.scores if s.metric == report.metric and s.value is None)
+            if why := next(filter(None, bad), None):
+                say(f"  the first one: {why[:300]}", err=True)
             code = code or 3
 
     if as_json:

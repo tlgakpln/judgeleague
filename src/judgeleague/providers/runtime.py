@@ -36,6 +36,7 @@ class LoopState:
         max_concurrency: int,
         clock: Callable[[], float],
         sleep: Callable[[float], Awaitable[object]],
+        interval: float = 0.0,
     ) -> None:
         self._lifetime = None
         if client is None:
@@ -48,6 +49,8 @@ class LoopState:
         self._clock = clock
         self._sleep = sleep
         self._resume_at = float("-inf")
+        self._interval = interval  # seconds between two request starts
+        self._next_start = float("-inf")
         self._calls: dict[str, _Call] = {}
 
     async def open(self) -> None:
@@ -66,13 +69,17 @@ class LoopState:
 
     @asynccontextmanager
     async def slot(self) -> AsyncGenerator[None]:
-        """Wait out a pause, then for a free slot; no slot is held while sleeping."""
+        """Wait out a pause, then for a free slot and turn; no slot is held while sleeping."""
         while True:
             while (wait := self._resume_at - self._clock()) > 0:
                 await self._sleep(wait + random.uniform(0, _RESTART_SPREAD))
+            while (wait := self._next_start - self._clock()) > 0:
+                await self._sleep(wait)
             async with self._slots:
                 # A pause may have begun while this request was queueing.
-                if self._resume_at <= self._clock():
+                now = self._clock()
+                if max(self._resume_at, self._next_start) <= now:
+                    self._next_start = now + self._interval
                     yield
                     return
 

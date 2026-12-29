@@ -2,7 +2,7 @@
 
 import json
 import re
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 
 from judgeleague.baseline import _HASHED
 from judgeleague.comparison import input_start
@@ -12,6 +12,7 @@ from judgeleague.report_assets.text import visible
 from judgeleague.trust.collect import collect_scores, thresholds_for
 
 _PREVIEW = 160
+Media = Callable[[Attachment], str | None]
 
 
 def has_content(run: Run) -> bool:
@@ -35,14 +36,21 @@ def _file(item: Attachment) -> str:
     return visible(f"{item.kind}: {name} ({item.mime})")
 
 
-def _input(case: TestCase) -> list[list]:
+def _shown(item: Attachment, media: Media | None) -> str | list[str]:
+    """The name of a file, or [name, kind, address] if the page may show or play it."""
+    url = media(item) if media else None
+    return [_file(item), item.kind, url] if url else _file(item)
+
+
+def _input(case: TestCase, media: Media | None) -> list[list]:
     if isinstance(case.input, str):
         return [["", visible(case.input), []]]
     result = []
     for message in case.input:
-        text, files = message.content, []
+        text = message.content
+        files: list[str | list[str]] = []
         if isinstance(text, list):
-            files = [_file(p.attachment) for p in text if hasattr(p, "attachment")]
+            files = [_shown(p.attachment, media) for p in text if hasattr(p, "attachment")]
             text = "\n".join(getattr(p, "text", "") for p in text)
         result.append([message.role, visible(text), files])
     return result
@@ -53,7 +61,7 @@ def preview(case: TestCase | None) -> str:
     return visible(input_start(case, _PREVIEW))
 
 
-def _sample(sample: Sample, scores: list[Score], content: bool) -> dict:
+def _sample(sample: Sample, scores: list[Score], content: bool, media: Media | None) -> dict:
     result: dict[str, object] = {
         "n": sample.run_idx + 1,
         "lat": sample.latency_ms,
@@ -69,7 +77,7 @@ def _sample(sample: Sample, scores: list[Score], content: bool) -> dict:
     if not content:
         return result
     result["out"] = visible(sample.output)
-    result["att"] = [_file(a) for a in sample.attachments]
+    result["att"] = [_shown(a, media) for a in sample.attachments]
     if sample.retrieved_contexts is not None:
         result["ctx"] = [visible(c) for c in sample.retrieved_contexts]
     if sample.steps is not None:
@@ -78,7 +86,7 @@ def _sample(sample: Sample, scores: list[Score], content: bool) -> dict:
                 "head": visible(" ".join(filter(None, [s.kind, s.name]))),
                 "body": "" if s.content is None else _plain(s.content),
                 "t": s.t_ms,
-                "att": [_file(a) for a in s.attachments],
+                "att": [_shown(a, media) for a in s.attachments],
             }
             for s in sample.steps
         ]
@@ -87,12 +95,12 @@ def _sample(sample: Sample, scores: list[Score], content: bool) -> dict:
     return result
 
 
-def _case(case: TestCase) -> dict:
+def _case(case: TestCase, media: Media | None) -> dict:
     expected = [case.expected] if isinstance(case.expected, str) else case.expected or []
     result: dict[str, object] = {
-        "in": _input(case),
+        "in": _input(case, media),
         "exp": [visible(e) for e in expected],
-        "att": [_file(a) for a in case.attachments],
+        "att": [_shown(a, media) for a in case.attachments],
         "grp": visible(case.group or ""),
     }
     if case.contexts is not None:
@@ -137,6 +145,7 @@ def case_data(
     comparison: RunComparison | None,
     pass_threshold: float | Mapping[str, float],
     content: bool,
+    media: Media | None = None,
 ) -> list[dict]:
     """One dict per case of the run: flags, largest change and every repeat."""
     scored = collect_scores(run)
@@ -161,12 +170,12 @@ def case_data(
             "id": visible(case_id),
             "f": [name for name, on in flags.items() if on],
             "d": delta.get(case_id),
-            "runs": [_sample(s, scores.get(s.id, []), stored) for s in samples],
+            "runs": [_sample(s, scores.get(s.id, []), stored, media) for s in samples],
         }
         if baseline:
             old = before.get(case_id, [])
-            item["base"] = [_sample(s, before_scores.get(s.id, []), keep) for s in old]
+            item["base"] = [_sample(s, before_scores.get(s.id, []), keep, media) for s in old]
         if stored and case_id in cases:
-            item |= _case(cases[case_id]) | {"p": preview(cases[case_id])}
+            item |= _case(cases[case_id], media) | {"p": preview(cases[case_id])}
         result.append(item)
     return result

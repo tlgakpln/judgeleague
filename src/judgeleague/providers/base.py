@@ -4,6 +4,7 @@ import asyncio
 import math
 import os
 import random
+import re
 import time
 from collections.abc import Awaitable, Callable, Sequence
 from datetime import UTC, datetime
@@ -19,6 +20,7 @@ from judgeleague.providers.files import digest_attachment, encode_attachment
 from judgeleague.providers.runtime import LoopState
 
 _MAX_RETRY_AFTER = 60.0
+_RETRY_DELAY = re.compile(r'"retryDelay":\s*"(\d{1,6}(?:\.\d+)?)s"')
 
 
 class Provider(Protocol):
@@ -110,12 +112,15 @@ class HTTPProvider:
         cache: Cache | None = None,
         price: tuple[float, float] | None = None,
         max_concurrency: int = 8,
+        requests_per_minute: float | None = None,
         client: httpx.AsyncClient | None = None,
         sleep: Callable[[float], Awaitable[object]] = asyncio.sleep,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
         if max_concurrency < 1:
             raise ValueError("max_concurrency must be at least 1")
+        if requests_per_minute is not None and not 0 < requests_per_minute < math.inf:
+            raise ValueError("requests_per_minute must be a number above 0")
         if price is not None:
             price = cast(tuple[float, float], tuple(price))
             if len(price) != 2 or not all(0 <= usd < math.inf for usd in price):
@@ -135,6 +140,7 @@ class HTTPProvider:
         self._cache = cache
         self._price = price
         self._max_concurrency = max_concurrency
+        self._interval = 60 / requests_per_minute if requests_per_minute else 0.0
         self._client = client
         self._states: dict[asyncio.AbstractEventLoop, LoopState] = {}
         self._sleep = sleep
@@ -196,7 +202,9 @@ class HTTPProvider:
             return state
         for old in [other for other in list(self._states) if other.is_closed()]:
             self._states.pop(old, None)
-        state = LoopState(self._client, self._max_concurrency, self._clock, self._sleep)
+        state = LoopState(
+            self._client, self._max_concurrency, self._clock, self._sleep, self._interval
+        )
         self._states[loop] = state
         await state.open()
         return state
@@ -272,6 +280,8 @@ class HTTPProvider:
                 status in (408, 409, 429) or status >= 500,
             )
             requested = _retry_after(response.headers.get("retry-after"))
+            if requested is None and (hint := _RETRY_DELAY.search(response.text)):
+                requested = float(hint[1])  # Gemini names the wait in the body
             too_long = requested is not None and requested > _MAX_RETRY_AFTER
             delay = _backoff(attempt) if requested is None else requested
             overloaded = status == 429 or (status in (503, 529) and requested is not None)

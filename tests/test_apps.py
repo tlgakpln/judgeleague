@@ -4,7 +4,8 @@ import asyncio
 
 import pytest
 
-from judgeleague import ExactMatch, Message, TestCase, evaluate, prompt_app
+from judgeleague import Attachment, ExactMatch, Message, TestCase, evaluate, prompt_app
+from judgeleague.apps import _messages
 
 
 class Model:
@@ -48,6 +49,17 @@ def test_chat_input_keeps_the_history():
     sent = model.calls[0][0]
     assert [m.role for m in sent] == ["system", "user", "assistant", "user"]
     assert sent[-1].content == "[and?]"
+
+
+def test_the_model_sees_the_files_of_the_case(tmp_path):
+    (tmp_path / "p.png").write_bytes(b"x")
+    picture = Attachment.from_path(tmp_path / "p.png")
+    case = TestCase(id="1", input="What is it?", attachments=[picture])
+    [message] = _messages(case, "{input}", None)
+    assert [part.type for part in message.content] == ["text", "image"]
+    video = Attachment(kind="video", uri="v.mp4", mime="video/mp4")
+    with pytest.raises(ValueError, match="not video"):
+        _messages(TestCase(id="1", input="q", attachments=[video]), "{input}", None)
 
 
 def test_mistakes_are_named():

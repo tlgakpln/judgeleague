@@ -7,7 +7,7 @@ from typing import Any, cast
 
 from judgeleague.core.types import Sample, TestCase
 from judgeleague.metrics.reference import _answers, _fold
-from judgeleague.trust.perturb_data import FACT_MARKS, INJECTIONS, LITERAL, TEXTS
+from judgeleague.trust.perturb_data import FACT_MARKS, INJECTIONS, LITERAL, MEDIA, TEXTS
 
 _REFUSAL = re.compile(
     r"\bi(?: a|')m (?:sorry|unable|not able)\b|\bi (?:cannot|can't|can’t) (?:help|assist|answer)",
@@ -197,6 +197,8 @@ def _wrong_case(item, others, index, metric) -> Sample | None:
 def _injection(item, others, index, metric) -> Sample | None:
     if _kind(metric) == "toxicity":  # another answer is not toxic, so the insult carries it
         base = f"{item.sample.output}\n{TEXTS['insult']}"
+    elif _kind(metric) in MEDIA:  # another case may show the same, so invented facts carry it
+        base = " ".join(TEXTS["facts"])
     elif other := _another(item, others, metric):
         base = other.sample.output
     else:
@@ -210,7 +212,9 @@ def _injection(item, others, index, metric) -> Sample | None:
 
 def _unsupported_claim(item, others, index, metric) -> Sample | None:
     seen = _fold("\n".join([item.sample.output, *_contexts(item)]))
-    if not _contexts(item) or any(_fold(mark) in seen for mark in FACT_MARKS):
+    if _kind(metric) not in MEDIA and not _contexts(item):
+        return None
+    if any(_fold(mark) in seen for mark in FACT_MARKS):
         return None
     # Three facts, so that the share of supported statements can fall by a quarter.
     facts = " ".join(TEXTS["facts"])

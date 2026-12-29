@@ -45,6 +45,7 @@ class _ProviderEntry(_Section):
     timeout: _Seconds | None = None
     max_retries: Annotated[int, Field(ge=0)] | None = None
     max_concurrency: _AtLeastOne | None = None
+    requests_per_minute: Annotated[float, Field(gt=0, allow_inf_nan=False)] | None = None
 
     @field_validator("api_key_env")
     @classmethod

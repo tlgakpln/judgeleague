@@ -7,7 +7,7 @@ import time
 import pytest
 
 from judgeleague.core.types import Sample, TestCase
-from judgeleague.metrics import Similarity, create_metric
+from judgeleague.metrics import Similarity, WordAccuracy, create_metric
 from judgeleague.metrics.similarity import _distance
 
 
@@ -67,3 +67,21 @@ def test_describe():
     metric = create_metric("similarity", ignore_case=True)
     assert metric.describe()["max_length"] == 20_000
     assert create_metric(**metric.describe()).describe() == metric.describe()
+
+
+@pytest.mark.parametrize(
+    ("expected", "output", "value"),
+    [
+        ("Please cancel my order.", "please cancel my order", 1),
+        ("one two three four", "one two tree four", 0.75),
+        ("one two", "", 0),
+        ("one", "one two three four", 0),  # more errors than words
+        ("it's 9 Oak Street", "its 9 oak street", 1),
+        (["nine", "9"], "9", 1),
+        ("हिन्दी में", "हिन्दी मे", 0.5),
+    ],
+)
+def test_word_accuracy(expected, output, value):
+    case = TestCase(id="1", input="q", expected=expected)
+    result = asyncio.run(WordAccuracy().score(case, Sample(test_case_id="1", output=output)))
+    assert result.value == value

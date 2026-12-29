@@ -4,21 +4,27 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 semantic versioning; while the version is 0.x, a public name is removed only after one minor
 release with a `DeprecationWarning`.
 
-## [Unreleased]
-
-### Changed
-
-- `judgeleague serve` shows the owl and a chart of the newest runs: mean score and 95% interval.
-
 ## [0.2.0] - 2026-12-29
 
 ### Added
 
 - `judgeleague serve`: browse the stored runs and compare two of them in a browser. It listens on
-  this machine only and changes nothing.
+  this machine only and changes nothing. The owl gives the verdict on the newest run; below it are
+  the scores with their 95% intervals and every case. Images and recordings are shown and played.
 - `image_faithfulness`: the share of the output's statements that the input images support. Not
   validated against human labels.
+- `audio_faithfulness`: the same for recordings. Not validated against human labels.
+- `word_accuracy`: 1 - word error rate, for transcripts; no judge needed.
+- `requests_per_minute` for providers, to stay below a quota. The wait that Gemini names in a
+  rate-limit error is respected.
 - Examples with text, images and sound in `examples/multimodal`.
+
+### Fixed
+
+- An app made of `provider` and `prompt` now sends the images and recordings attached to the case.
+  Before, the model got only the text, without a warning.
+- When a metric could not be measured, `run` now names the first reason, such as a missing file.
+- A clear improvement in which single cases got worse is reported as `IMPROVED`, not `NOT PROVEN`.
 
 ## [0.1.1] - 2026-12-27
 

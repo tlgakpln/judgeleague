@@ -11,7 +11,7 @@ from judgeleague.comparison import compare
 from judgeleague.core.report_types import MetricCheck, RunComparison, TrustReport
 from judgeleague.core.types import Run
 from judgeleague.render_trust import check_lines
-from judgeleague.report_assets.data import case_data, has_content
+from judgeleague.report_assets.data import Media, case_data, has_content
 from judgeleague.report_assets.sections import comparison_section, facts, headline, metrics
 from judgeleague.report_assets.text import esc, script_json
 from judgeleague.trust.report import trust_report
@@ -52,11 +52,13 @@ def to_html(
     title: str | None = None,
     pass_threshold: float | Mapping[str, float] = 0.5,
     include_content: bool = True,
+    media: Media | None = None,
 ) -> str:
     """The report of a run as one HTML document, compared with `baseline` if one is given.
 
     include_content=False leaves out inputs, outputs, contexts, steps, metadata and score
-    reasons, so that the file can be shared.
+    reasons, so that the file can be shared. media(attachment) gives the address on this server
+    at which an image or recording can be shown (judgeleague serve); a file on disk has none.
     """
     if comparison is None and baseline is not None:
         comparison = compare(baseline, run, pass_threshold=pass_threshold)
@@ -64,7 +66,7 @@ def to_html(
         raise ValueError(f"the comparison is about run {comparison.candidate_id}, not {run.id}")
     if reports is None:
         reports = trust_report(run, checks=checks, pass_threshold=pass_threshold)
-    cases = case_data(run, baseline, comparison, pass_threshold, include_content)
+    cases = case_data(run, baseline, comparison, pass_threshold, include_content, media)
 
     notes = []
     if not include_content:
@@ -89,9 +91,12 @@ def to_html(
     body += _section("facts", "About this run", facts(run, baseline))
 
     css, js = _asset("report.css"), _asset("report.js")
+    own = " 'self'" if media else ""
+    home = '<a href="/">' + _asset("owl.svg") + "</a>" if media else _asset("owl.svg")
     policy = (
         f"default-src 'none'; style-src {_hash(css)}; script-src {_hash(js)}; "
-        "img-src data:; base-uri 'none'; form-action 'none'"
+        f"img-src data:{own}; {'media-src' + own + '; ' if media else ''}"
+        "base-uri 'none'; form-action 'none'"
     )
     heading = esc(title or run.name or f"Run {run.id}")
     return (
@@ -100,8 +105,8 @@ def to_html(
         '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
         '<meta name="referrer" content="no-referrer">\n'
         f'<link rel="icon" href="data:,">\n<title>{heading} · JudgeLeague</title>\n'
-        f"<style>{css}</style>\n</head>\n<body>\n<header><p>JudgeLeague report</p>"
-        f"<h1>{heading}</h1></header>\n<main>{body}</main>\n"
+        f"<style>{css}</style>\n</head>\n<body>\n<header>{home}<div><p>JudgeLeague report</p>"
+        f"<h1>{heading}</h1></div></header>\n<main>{body}</main>\n"
         f'<script type="application/json" id="data">{script_json({"cases": cases})}</script>\n'
         f"<script>{js}</script>\n</body>\n</html>\n"
     )

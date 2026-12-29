@@ -14,6 +14,7 @@ from judgeleague.metrics.json_schema import JsonSchema
 from judgeleague.metrics.judge import JudgeMetric, track_judge_calls
 from judgeleague.metrics.rag import (
     AnswerRelevance,
+    AudioFaithfulness,
     ContextPrecision,
     ContextRecall,
     Faithfulness,
@@ -22,10 +23,11 @@ from judgeleague.metrics.rag import (
 from judgeleague.metrics.reference import Contains, ExactMatch, RegexMatch
 from judgeleague.metrics.rubric import Correctness, Rubric
 from judgeleague.metrics.safety import Toxicity
-from judgeleague.metrics.similarity import Similarity
+from judgeleague.metrics.similarity import Similarity, WordAccuracy
 
 __all__ = [
     "AnswerRelevance",
+    "AudioFaithfulness",
     "BaseMetric",
     "Contains",
     "ContextPrecision",
@@ -43,6 +45,7 @@ __all__ = [
     "TaskCompletion",
     "ToolCorrectness",
     "Toxicity",
+    "WordAccuracy",
     "available_metrics",
     "create_metric",
     "invalid",

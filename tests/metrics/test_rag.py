@@ -9,6 +9,7 @@ from judgeleague.config import load_config
 from judgeleague.core.types import Attachment, Sample, TestCase
 from judgeleague.metrics import (
     AnswerRelevance,
+    AudioFaithfulness,
     ContextPrecision,
     ContextRecall,
     Faithfulness,
@@ -111,6 +112,16 @@ def test_image_faithfulness_sends_the_image_to_the_judge(judge, tmp_path):
     assert result.value == 0.5
     parts = [p for message in fake.calls[0][0] for p in message.content if not isinstance(p, str)]
     assert any(getattr(p, "type", "") == "image" for p in parts)
+
+
+def test_audio_faithfulness_needs_a_recording_not_a_picture(judge):
+    picture = Attachment(kind="image", uri="p.png", mime="image/png")
+    sound = Attachment(kind="audio", uri="s.wav", mime="audio/wav")
+    for file, calls in ((picture, 0), (sound, 1)):
+        fake = judge(_statements(True))
+        case = TestCase(id="c", input="q", attachments=[file])
+        asyncio.run(AudioFaithfulness(fake).score(case, Sample(test_case_id="c", output="x")))
+        assert len(fake.calls) == calls
 
 
 def test_image_faithfulness_without_an_image_is_invalid_without_a_call(judge):

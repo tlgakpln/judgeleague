@@ -15,6 +15,7 @@ from judgeleague.core.report_types import (
     UsageComparison,
 )
 from judgeleague.core.types import Run, TestCase
+from judgeleague.metrics.requirements import exam
 from judgeleague.trust.collect import (
     ScoredCase,
     check_names,
@@ -236,6 +237,13 @@ def _warnings(baseline: Run, candidate: Run, common: list[str]) -> list[str]:
     ]
     if changed:
         warnings.append(f"same case id but different input or expected: {', '.join(changed)}")
+    if all("requirements" in kinds_of(run).values() for run in (baseline, candidate)):
+        asked = [i for i in common if i in old and i in new and exam(old[i]) != exam(new[i])]
+        if asked:
+            warnings.append(
+                f"same case id but different questions, so their scores are not comparable: "
+                f"{', '.join(asked)}"
+            )
     judges = [
         {(s.metric, s.judge_id) for s in run.scores if s.judge_id} for run in (baseline, candidate)
     ]

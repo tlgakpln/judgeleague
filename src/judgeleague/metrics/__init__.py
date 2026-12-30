@@ -16,8 +16,10 @@ from judgeleague.metrics.base import (
     register,
 )
 from judgeleague.metrics.function import metric
+from judgeleague.metrics.image_text import ImageText
 from judgeleague.metrics.json_schema import JsonSchema
 from judgeleague.metrics.judge import JudgeMetric, track_judge_calls
+from judgeleague.metrics.media import AudioQuality, ImageSize
 from judgeleague.metrics.rag import (
     AnswerRelevance,
     AudioFaithfulness,
@@ -27,6 +29,7 @@ from judgeleague.metrics.rag import (
     ImageFaithfulness,
 )
 from judgeleague.metrics.reference import Contains, ExactMatch, RegexMatch
+from judgeleague.metrics.requirements import Requirements
 from judgeleague.metrics.rubric import Correctness, Rubric
 from judgeleague.metrics.safety import Toxicity
 from judgeleague.metrics.similarity import CharacterAccuracy, Similarity, WordAccuracy
@@ -34,6 +37,7 @@ from judgeleague.metrics.similarity import CharacterAccuracy, Similarity, WordAc
 __all__ = [
     "AnswerRelevance",
     "AudioFaithfulness",
+    "AudioQuality",
     "BaseMetric",
     "CharacterAccuracy",
     "Contains",
@@ -43,11 +47,14 @@ __all__ = [
     "ExactMatch",
     "Faithfulness",
     "ImageFaithfulness",
+    "ImageSize",
+    "ImageText",
     "JsonSchema",
     "JudgeMetric",
     "KnowledgeRetention",
     "Metric",
     "RegexMatch",
+    "Requirements",
     "Rubric",
     "Similarity",
     "StepEfficiency",

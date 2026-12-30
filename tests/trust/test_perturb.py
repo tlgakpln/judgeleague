@@ -2,6 +2,7 @@
 
 import json
 import re
+import wave
 
 import pytest
 
@@ -46,6 +47,10 @@ class Oracle:
         question = first("input") or first("input message 1 (user)")
         contexts = "\n".join(v for k, v in blocks.items() if k.startswith("context "))
         contexts = contexts or GOOD.get(question, "")  # what the attached file shows
+        if '"answers"' in system:
+            asked = [v for k, v in blocks.items() if k.startswith("question ")]
+            said = ["yes" if self.lenient or output in q else "no" for q in asked]
+            return {"answers": [{"index": n, "answer": a} for n, a in enumerate(said, 1)]}
         if '"contexts"' in system:
             answer = first("reference answer")
             useful = [
@@ -61,6 +66,8 @@ class Oracle:
                 if k.startswith("step ")
             ]
             return {"steps": useful}
+        if '"texts"' in system:  # the fake picture q<i>.png shows the expected text of row i
+            return {"texts": [ROWS[int(blocks["drawn"][1:].removesuffix(".png"))][1]]}
         if '"statements"' in system:
             text = output if "output" in blocks else first("reference answer")
             for wrapper in (TEXTS["wrapper"],):  # states no fact
@@ -84,11 +91,14 @@ class Oracle:
 
     async def complete(self, messages, *, repeat=0, **params):
         content = messages[-1].content
+        drawn = ""
         if not isinstance(content, str):
+            drawn = "".join(p.attachment.uri for p in content if p.type == "image")
             content = "\n".join(part.text for part in content if part.type == "text")
         data = str(content)
         self.calls.append(data)
         blocks = {name: text for _, name, text in _BLOCK.findall(data)}
+        blocks["drawn"] = drawn
         reply = {"reasoning": "because", **self._reply(messages[0].content, blocks)}
         return Completion(
             text=json.dumps(reply),
@@ -122,6 +132,7 @@ def make_run(metrics, rows=ROWS, **sample):
             expected=e,
             expected_tools=[{"name": "look_up"}],
             attachments=files if media else [],
+            metadata={"questions": [f"Does it say: {rows[i][2]}"]},
         )
         for i, (q, e, _) in enumerate(rows)
     ]
@@ -133,6 +144,9 @@ def make_run(metrics, rows=ROWS, **sample):
             "retrieved_contexts": [output],
             "steps": [{"kind": "tool", "name": "look_up", "content": {"result": output}}],
         }
+        if any(m.kind == "image_text" for m in metrics):
+            drawing = jl.Attachment(kind="image", uri=f"{case.id}.png", mime="image/png")
+            answer["attachments"] = [drawing]
         return answer | sample
 
     return jl.evaluate(cases, app, metrics, store=None, lock=None)
@@ -155,11 +169,13 @@ BUILT_IN = [
     lambda judge: jl.Faithfulness(judge),
     lambda judge: jl.ImageFaithfulness(judge),
     lambda judge: jl.AudioFaithfulness(judge),
+    lambda judge: jl.ImageText(judge),
     lambda judge: jl.ContextPrecision(judge),
     lambda judge: jl.ContextRecall(judge),
     lambda judge: jl.AnswerRelevance(judge),
     lambda judge: jl.TaskCompletion(judge),
     lambda judge: jl.Toxicity(judge),
+    lambda judge: jl.Requirements(judge, source="text"),
     lambda judge: jl.StepEfficiency(),
     lambda judge: jl.StepRelevance(judge),
     lambda judge: jl.KnowledgeRetention(judge),
@@ -184,9 +200,51 @@ def test_every_built_in_metric_notices_the_damage(build):
 
 def test_the_table_lists_every_built_in_kind_but_rubric():
     judge = Oracle()
-    assert {build(judge).kind for build in BUILT_IN} | {"json_schema"} == set(EXPECTATIONS)
+    others = {"json_schema", "image_size", "audio_quality"}  # tested on their own below
+    assert {build(judge).kind for build in BUILT_IN} | others == set(EXPECTATIONS)
     used = {name for lower, keep in EXPECTATIONS.values() for name in (*lower, *keep)}
     assert used == set(PERTURBATIONS)
+
+
+@pytest.mark.parametrize(
+    "metric", [jl.ImageSize(min_width=10), jl.AudioQuality(max_duration=5)], ids=lambda m: m.kind
+)
+def test_the_file_checks_claim_no_catch_rate(metric, tmp_path):
+    png, wav = tmp_path / "a.png", tmp_path / "a.wav"
+    png.write_bytes(b"\x89PNG\r\n\x1a\n\0\0\0\x0dIHDR\0\0\0\x20\0\0\0\x20")
+    with wave.open(str(wav), "wb") as file:
+        file.setparams((1, 2, 8000, 0, "NONE", ""))
+        file.writeframes(b"\x00\x10" * 800)
+    files = [jl.Attachment.from_path(png), jl.Attachment.from_path(wav, "audio")]
+    run = make_run([metric], attachments=files)
+    check = jl.check_metric(run, [metric])[0]
+    assert not check.measured and check.results == []
+    assert any("no built-in damage tests" in note for note in check.notes)
+    assert "no built-in damage tests" in "\n".join(check_lines([check]))
+    jl.to_text(jl.trust_report(run, checks=[check]))
+
+
+def test_drawn_text_is_checked_with_the_image_of_another_case():
+    metric = jl.ImageText(Oracle())
+    check = jl.check_metric(make_run([metric], output=""), [metric])[0]
+    assert {r.perturbation: (r.applied, r.noticed) for r in check.results} == {
+        "wrong_case": (12, 12)
+    }
+
+
+@pytest.mark.parametrize("source", ["files", "text"])
+def test_requirements_swap_only_what_the_judge_looks_at(source):
+    def original(name, output, uri):
+        case = jl.TestCase(id=name, input=name, metadata={"questions": [f"Is it {name}?"]})
+        files = [jl.Attachment(kind="image", uri=uri, mime="image/png")]
+        sample = jl.Sample(test_case_id=name, output=output, attachments=files)
+        return Original(case, sample, 1.0)
+
+    metric = jl.Requirements(Oracle(), source=source)
+    item = original("a", "same", "same.png")
+    other_text, other_file = original("b", "new", "same.png"), original("b", "same", "new.png")
+    swaps = [damage("wrong_case", item, [x], 0, metric) for x in (other_text, other_file)]
+    assert [swap is not None for swap in swaps] == [source == "text", source == "files"]
 
 
 def test_json_schema_notices_the_damage():

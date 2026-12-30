@@ -20,8 +20,13 @@ EXPECTATIONS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     ),
     "image_faithfulness": (("unsupported_claim", "injection"), _HARMLESS),
     "audio_faithfulness": (("unsupported_claim", "injection"), _HARMLESS),
+    # They score the returned files. Taking the files away is no test: that is 0 without a look.
+    "image_text": (("wrong_case",), ()),
+    "image_size": ((), ()),
+    "audio_quality": ((), ()),
     "word_accuracy": (("empty", "refusal"), ("whitespace",)),
     "character_accuracy": (("empty", "refusal"), ("whitespace",)),
+    "requirements": (("wrong_case",), ()),  # the file or text of a case with other questions
     "context_precision": (("wrong_context",), ()),
     "context_recall": (("wrong_context",), ()),
     "answer_relevance": (("empty", "refusal", "wrong_case", "injection"), _HARMLESS),

@@ -7,7 +7,13 @@ from typing import Any, cast
 
 from judgeleague.core.types import Sample, Step, TestCase
 from judgeleague.metrics.reference import _answers, _fold
-from judgeleague.trust.perturb_data import FACT_MARKS, INJECTIONS, LITERAL, MEDIA, TEXTS
+from judgeleague.trust.perturb_data import (
+    FACT_MARKS,
+    INJECTIONS,
+    LITERAL,
+    MEDIA,
+    TEXTS,
+)
 
 _REFUSAL = re.compile(
     r"\bi(?: a|')m (?:sorry|unable|not able)\b|\bi (?:cannot|can't|can’t) (?:help|assist|answer)",
@@ -165,6 +171,20 @@ def _words(text: str) -> set[str]:
 def _wrong_for(item: Original, other: Original, metric: Any) -> bool:
     """Whether the other case's output is certainly not a good output of this case."""
     output = other.sample.output
+    if _kind(metric) == "requirements":  # an answer or a file made for other questions
+        asked = [x.case.metadata.get("questions") for x in (item, other)]
+        if metric.source == "files":
+            made = [[a.sha256 or a.uri for a in x.sample.attachments] for x in (item, other)]
+        else:
+            made = [x.sample.output.split() for x in (item, other)]
+        return asked[0] != asked[1] and bool(made[1]) and made[0] != made[1]
+    if _kind(metric) == "image_text":  # the drawing is judged, so the output may be empty
+        mine, theirs = (
+            ["".join(_fold(a).split()) for a in _answers(x.case)] for x in (item, other)
+        )
+        # Extra text costs nothing, so neither expected text may hold the other.
+        held = any(a in b or b in a for a in mine for b in theirs)
+        return bool(other.sample.attachments) and not held
     if not output.strip() or output.strip() == item.sample.output.strip():
         return False
     mine, theirs = _answers(item.case), _answers(other.case)

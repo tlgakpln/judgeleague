@@ -10,10 +10,10 @@ src/judgeleague/__init__.py — Evaluate LLM apps with scores you can trust.
 src/judgeleague/apps.py — Ready-made apps to evaluate: a prompt template in front of a model.
   L58-81 def prompt_app(provider: Provider | str, template: str, system: str | None = None, **params: object) -> Callable[[TestCase], Awaitable[dict]]
 src/judgeleague/baseline.py — Baselines: a small committable file of scores, and finding the run a reference names.
-  L40-48 def comparable(baseline: Run, candidate: Run) -> tuple[Run, Run]
-  L51-94 def save_baseline(run: Run, path: str | Path = DEFAULT_BASELINE) -> Path
-  L97-153 def load_baseline(path: str | Path) -> Run
-  L156-184 def resolve_run(ref: str, store_path: str | Path) -> Run
+  L46-54 def comparable(baseline: Run, candidate: Run) -> tuple[Run, Run]
+  L57-102 def save_baseline(run: Run, path: str | Path = DEFAULT_BASELINE) -> Path
+  L105-162 def load_baseline(path: str | Path) -> Run
+  L165-193 def resolve_run(ref: str, store_path: str | Path) -> Run
 src/judgeleague/canary.py — A few fixed items every judge should answer alike; a change hints at a silent model swap.
   L43-56 async def run_canary(metrics: Sequence[Metric], ledger: Ledger) -> dict[str, dict]
 src/judgeleague/cli.py — The judgeleague command: run and compare; the other commands have their own modules.
@@ -47,8 +47,8 @@ src/judgeleague/cli_view.py — judgeleague view: a stored run as one HTML file.
   L35-45 def write_report(run, path: Path, *, err: bool = False, **options) -> None
   L48-110 def view(run: RunArgument, compare_to: Annotated[ str | None, typer.Option(metavar="REF", help="Run or baseline file to compare with.") ] = None, labels: Annotated[ Path | None, typer.Option(help="The filled labels file (CSV with id and label).") ] = None, metric: Annotated[ str | None, typer.Option(help="Metric the labels are about, if the run has several.") ] = None, config: ConfigOption = Path(CONFIG), out: Annotated[ Path | None, typer.Option(help="File to write; default .judgeleague/report-ID.html next to CONFIG."), ] = None, no_outputs: Annotated[ bool, typer.Option( "--no-outputs", help="Leave out inputs, outputs, contexts, steps and reasons, to share the file.", ), ] = False, open_it: Annotated[ bool | None, typer.Option("--open/--no-open", help="Open in the browser; default: only on a terminal."), ] = None) -> None
 src/judgeleague/comparison.py — Compare two runs case by case: did it get worse, or is it chance?
-  L34-46 def input_start(case: TestCase | None, limit: int) -> str
-  L254-326 def compare(baseline: Run, candidate: Run, *, critical: Iterable[str] = (), pass_threshold: float | Mapping[str, float] | None = None, useful_difference: float = USEFUL_DIFFERENCE, max_latency_ms: float | None = None, max_cost_usd: float | None = None, alpha: float = 0.05) -> RunComparison
+  L35-47 def input_start(case: TestCase | None, limit: int) -> str
+  L262-334 def compare(baseline: Run, candidate: Run, *, critical: Iterable[str] = (), pass_threshold: float | Mapping[str, float] | None = None, useful_difference: float = USEFUL_DIFFERENCE, max_latency_ms: float | None = None, max_cost_usd: float | None = None, alpha: float = 0.05) -> RunComparison
 src/judgeleague/config.py — judgeleague.yaml: the dataset, app and metrics of an evaluation, validated.
   L104-241 class Config(_Section)
     L137-140 def metric_names(self) -> list[str]
@@ -188,6 +188,9 @@ src/judgeleague/metrics/function.py — Turn a plain function into a metric with
   L41-42 def metric(function: _Function, /) -> FunctionMetric
   L43-44 def metric(*, name: str | None = None) -> Callable[[_Function], FunctionMetric]
   L45-52 def metric(function=None, /, *, name=None)
+src/judgeleague/metrics/image_text.py — Is the text drawn in a generated image right? The judge transcribes, code compares.
+  L76-133 class ImageText(JudgeMetric)
+    L91-94 def blocker(self, case: TestCase) -> str | None
 src/judgeleague/metrics/json_schema.py — The JSON Schema metric; every pattern that meets model output runs under a time limit.
   L172-238 class JsonSchema(BaseMetric)
 src/judgeleague/metrics/judge.py — Ask a judge model for a verdict: prompt files, delimited data, one repair, call tracking.
@@ -204,6 +207,9 @@ src/judgeleague/metrics/judge_input.py — The material a judge sees: blocks of 
   L31-37 def step_blocks(steps: Sequence[Step]) -> list[Block]
   L40-77 def case_blocks(case: TestCase, sample: Sample, *, steps: bool = False, answers: Sequence[str] | None = None, output: bool = True) -> list[Block]
   L80-100 def render_blocks(blocks: Sequence[Block], reminder: str) -> tuple[str, str | list]
+src/judgeleague/metrics/media.py — Checks on generated images and recordings without a model: pixel size, loudness and length.
+  L125-176 class ImageSize(BaseMetric)
+  L257-328 class AudioQuality(BaseMetric)
 src/judgeleague/metrics/rag.py — RAG and image judge metrics: faithfulness to text or images, context precision and recall,
   L84-106 class Faithfulness(_StatementMetric)
   L109-128 class ImageFaithfulness(_StatementMetric)
@@ -215,6 +221,12 @@ src/judgeleague/metrics/reference.py — Metrics that need no model: exact, cont
   L42-65 class ExactMatch(BaseMetric)
   L68-104 class Contains(BaseMetric)
   L113-152 class RegexMatch(BaseMetric)
+src/judgeleague/metrics/requirements.py — requirements: fixed yes/no questions of each test case, answered by a judge.
+  L22-29 class Question
+  L52-67 def read_questions(case: TestCase) -> list[Question]
+  L70-75 def exam(case: TestCase) -> object
+  L100-152 class Requirements(JudgeMetric)
+    L126-132 def blocker(self, case: TestCase) -> str | None
 src/judgeleague/metrics/rubric.py — Judge metrics for any kind of app: rubric (your own criteria) and correctness.
   L32-72 class Rubric(JudgeMetric)
   L75-86 class Correctness(JudgeMetric)
@@ -334,18 +346,18 @@ src/judgeleague/trust/calibration.py — calibrate(): pick a judge on one half o
   L115-202 async def acalibrate(run: Run, labels: Mapping[str, int], judges: Mapping[str, Metric], *, pass_threshold: float | Mapping[str, float] | None = None, seed: int = 0, concurrency: int = 8, max_cost_usd: float | None = None, alpha: float = 0.05) -> CalibrationReport
   L266-282 def calibrate(run: Run, labels: Mapping[str, int], judges: Mapping[str, Metric], **options: Any) -> CalibrationReport
 src/judgeleague/trust/collect.py — Scores of a run arranged by metric and case, and per-case pass rates.
-  L17-29 class ScoredSample
-    L25-29 def value(self) -> float | None
-  L32-56 class ScoredCase
-    L43-46 def slots(self) -> list[float | None]
-    L48-51 def values(self) -> list[float]
-    L53-56 def filled(self, value: float) -> list[float]
-  L59-91 def collect_scores(run: Run) -> dict[str, dict[str, ScoredCase]]
-  L94-101 def kinds_of(*runs: Run | None) -> dict[str, str]
-  L104-110 def check_threshold(pass_threshold: float | Mapping[str, float] | None) -> None
-  L113-128 def thresholds_for(names: Iterable[str], pass_threshold: float | Mapping[str, float] | None, kinds: Mapping[str, str]) -> dict[str, float]
-  L131-134 def check_names(given: Iterable[str], known: Iterable[str], what: str) -> None
-  L137-172 def pass_rates(run: Run, *, min_pass_rate: float | Mapping[str, float] = 1.0, pass_threshold: float | Mapping[str, float] | None = None) -> list[PassRate]
+  L23-35 class ScoredSample
+    L31-35 def value(self) -> float | None
+  L38-62 class ScoredCase
+    L49-52 def slots(self) -> list[float | None]
+    L54-57 def values(self) -> list[float]
+    L59-62 def filled(self, value: float) -> list[float]
+  L65-97 def collect_scores(run: Run) -> dict[str, dict[str, ScoredCase]]
+  L100-107 def kinds_of(*runs: Run | None) -> dict[str, str]
+  L110-116 def check_threshold(pass_threshold: float | Mapping[str, float] | None) -> None
+  L119-134 def thresholds_for(names: Iterable[str], pass_threshold: float | Mapping[str, float] | None, kinds: Mapping[str, str]) -> dict[str, float]
+  L137-140 def check_names(given: Iterable[str], known: Iterable[str], what: str) -> None
+  L143-178 def pass_rates(run: Run, *, min_pass_rate: float | Mapping[str, float] = 1.0, pass_threshold: float | Mapping[str, float] | None = None) -> list[PassRate]
 src/judgeleague/trust/correction.py — Correct a judge's mean score with human labels on a random subset of the cases.
   L25-37 class Correction
   L40-98 def corrected_bounds(judge_all: np.ndarray, judge: np.ndarray, human: np.ndarray, alpha: float = 0.05, tune: bool = True, codes_all: np.ndarray | None = None, codes: np.ndarray | None = None)
@@ -379,13 +391,13 @@ src/judgeleague/trust/paired.py — Paired comparison of two runs by case id, an
   L156-194 def compare_paired(baseline: Mapping[str, Sequence[float]], candidate: Mapping[str, Sequence[float]], groups: Mapping[str, str | None] | None = None, alpha: float = 0.05) -> Comparison
   L197-219 def holm(comparisons: Mapping[str, Comparison], alpha: float = 0.05) -> dict[str, Comparison]
 src/judgeleague/trust/perturb.py — Test a metric: damage outputs it scored as good and count how often its score notices.
-  L130-141 def estimate_check(run: Run, metrics: Iterable[Metric], *, perturbations: Sequence[str] | None = None, n: int = 30, seed: int = 0, pass_threshold: float | Mapping[str, float] | None = None) -> int
-  L223-277 async def acheck_metric(run: Run, metrics: Iterable[Metric], *, perturbations: Sequence[str] | None = None, n: int = 30, seed: int = 0, max_cost_usd: float | None = None, pass_threshold: float | Mapping[str, float] | None = None, concurrency: int = 8, alpha: float = 0.05) -> list[MetricCheck]
-  L280-319 def check_metric(run: Run, metrics: Iterable[Metric], *, perturbations: Sequence[str] | None = None, n: int = 30, seed: int = 0, max_cost_usd: float | None = None, pass_threshold: float | Mapping[str, float] | None = None, concurrency: int = 8) -> list[MetricCheck]
+  L134-145 def estimate_check(run: Run, metrics: Iterable[Metric], *, perturbations: Sequence[str] | None = None, n: int = 30, seed: int = 0, pass_threshold: float | Mapping[str, float] | None = None) -> int
+  L227-281 async def acheck_metric(run: Run, metrics: Iterable[Metric], *, perturbations: Sequence[str] | None = None, n: int = 30, seed: int = 0, max_cost_usd: float | None = None, pass_threshold: float | Mapping[str, float] | None = None, concurrency: int = 8, alpha: float = 0.05) -> list[MetricCheck]
+  L284-323 def check_metric(run: Run, metrics: Iterable[Metric], *, perturbations: Sequence[str] | None = None, n: int = 30, seed: int = 0, max_cost_usd: float | None = None, pass_threshold: float | Mapping[str, float] | None = None, concurrency: int = 8) -> list[MetricCheck]
 src/judgeleague/trust/perturb_data.py — What the metric test expects of each metric kind, and the words it damages outputs with.
 src/judgeleague/trust/perturbations.py — Deterministic damage to a good output, and which metric kinds it must lower.
-  L23-29 class Original
-  L324-328 def damage(name: str, item: Original, others: Sequence[Original], index: int, metric: Any) -> Sample | None
+  L29-35 class Original
+  L344-348 def damage(name: str, item: Original, others: Sequence[Original], index: int, metric: Any) -> Sample | None
 src/judgeleague/trust/power.py — Sample size planner: how many cases for a target interval width or difference.
   L30-52 def n_for_half_width(half_width: float, mean: float = 0.5, std: float | None = None, ties: float = 0.0, alpha: float = 0.05) -> int
   L66-81 def mcnemar_power(n: int, mde: float, discordance: float, alpha: float = 0.05) -> float

@@ -3,15 +3,20 @@
 Read this before you rely on a number.
 
 - **It measures; it does not certify safety.** Zero violations in a test set is not "safe".
-- **Images: one early metric.** `image_faithfulness` asks whether the answer matches the picture.
+- **Images: early metrics.** `image_faithfulness` asks whether the answer matches the picture.
   It has been tried only on six simple drawings (`gemini-3.5-flash-lite`, all as expected).
+  For images your app *produces*, `requirements` and `image_text` were tried on a few drawings only;
+  nothing measures how good a picture looks.
 - **Sound: two early metrics.** `audio_faithfulness` was tried on four answers about two synthetic
-  recordings. Nothing measures speech your app *produces*: voice, tone, speed or interruptions.
+  recordings. For speech your app *produces*, `audio_quality` finds silence, clipping and a
+  wrong length; nothing measures the voice, the tone or whether the words are right.
 - **No video and no robot metrics.**
-- **One metric has been compared with people.** `faithfulness` with `gemini-3.5-flash-lite` caught
+- **Two metrics have been compared with people**, each on 150 answers. `faithfulness` with `gemini-3.5-flash-lite` caught
   64 of 75 answers with an unsupported passage and wrongly flagged 16 of 75 good ones
   ([how it was measured](metrics.md#compared-with-people)).
-  This is at its default threshold of 1; at 0.5 it caught 6. No other judge metric has been checked.
+  This is at its default threshold of 1; at 0.5 it caught 6. `correctness` passed 69 of 75 right
+  answers and caught 66 of 75 wrong ones ([details](metrics.md#correctness)). No other judge metric
+  has been checked.
 - **Judge prompts are in English.** How well a judge handles other languages is not measured;
   `calibrate` shows it on your data.
 - **The `anthropic` and `openai` providers are not tested against the live APIs.**

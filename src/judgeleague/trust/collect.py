@@ -11,7 +11,13 @@ from judgeleague.core.types import Run, Sample
 PASS_THRESHOLD = 0.5
 # The score is the share of supported statements, and one unsupported statement is an error.
 # On RAGTruth a pass mark of 0.5 let 69 of 75 wrong answers through (docs/metrics.md).
-_KIND_THRESHOLDS = {"faithfulness": 1.0, "image_faithfulness": 1.0, "audio_faithfulness": 1.0}
+_KIND_THRESHOLDS = {
+    "requirements": 1.0,  # each question is a requirement; at 0.5 half may be missed
+    "faithfulness": 1.0,
+    "image_faithfulness": 1.0,
+    "audio_faithfulness": 1.0,
+    "image_text": 1.0,
+}
 
 
 @dataclass

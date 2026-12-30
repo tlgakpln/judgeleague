@@ -1,8 +1,8 @@
 # Judge metrics for RAG, agents and safety
 
-All score from 0 to 1 (higher is better). All but `step_efficiency`, `word_accuracy` and
-`character_accuracy` need a judge model (`provider`) and accept `lang` and `judge_params`. A judge
-gives verdicts; the value is computed in code.
+All score from 0 to 1 (higher is better). All but `step_efficiency`, `word_accuracy`,
+`character_accuracy`, `image_size` and `audio_quality` need a judge model (`provider`) and accept
+`lang` and `judge_params`. A judge gives verdicts; the value is computed in code.
 Each judged sample is one call, plus at most one repair call. A reply that still cannot be
 used gives an **invalid** score, never 0 or 1.
 
@@ -11,6 +11,9 @@ used gives an **invalid** score, never 0 or 1.
 | `faithfulness` | input, output, contexts | supported statements of the output / all of them |
 | `image_faithfulness` | input, output, image attachments | supported statements of the output / all of them |
 | `audio_faithfulness` | input, output, audio attachments | supported statements of the output / all of them |
+| `image_text` | images the app returns, `expected` | 1 - character error rate of the text drawn in them |
+| `image_size` | images the app returns | 1 size and shape as wanted, 0 not; no judge |
+| `audio_quality` | WAV files the app returns | 1 within the limits, 0 not; no judge |
 | `context_precision` | input, `expected`, retrieved contexts | rank-weighted average precision (below) |
 | `context_recall` | input, `expected`, retrieved contexts | supported statements of `expected` / all of them |
 | `answer_relevance` | input, output | judge's 1-5 rating, mapped to 0, .25, .5, .75, 1 |
@@ -78,6 +81,31 @@ alarms among all alarms is probably higher. The answers are in English and come 
 Another judge model gives other numbers. People also miss passages, so some "false alarms" may
 be right. Repeat it with `tests/live/ragtruth.py`.
 
+## correctness
+
+Does the answer mean the same as `expected`? A judge compares the two. If `expected` is a short text
+that a right answer nearly always contains, try `contains` first: it is free.
+
+150 answers of [EVOUNA](https://github.com/wangcunxiang/QA-Eval) (Apache-2.0, questions of Natural
+Questions), judged by `gemini-3.5-flash-lite` in December 2026. The sample and the rules were fixed
+before the first result was seen: 15 answers that people called right and 15 that they called wrong
+from each of five systems, one answer per question.
+
+| | `correctness` | `contains` |
+|---|---|---|
+| Right answers that passed | 92% (95% interval 83% to 96%) | 73% (62% to 82%) |
+| Wrong answers that were caught | 88% (79% to 94%) | 96% (89% to 99%) |
+| Cohen's kappa | 0.80 (0.69 to 0.90) | 0.69 (0.57 to 0.81) |
+
+On these short factual answers the judge's lead over a plain text search may be chance: where the two
+differed, the judge sided with people 16 times and `contains` 8 times (exact test, p = 0.15).
+
+What this does not show: we picked as many wrong answers as right ones, which your data may not have.
+The answers are short, in English and from systems of 2023; longer answers were not tried. The
+questions are public, so the judge may have seen the answers in training. Another judge model gives other numbers.
+Several of the 15 disagreements look like mistakes in the labels; they were counted against the judge
+all the same. Repeat it with `tests/live/evouna.py`.
+
 ## image_faithfulness
 
 Does the answer match the picture? The judge splits the output into statements and marks each as
@@ -101,6 +129,40 @@ The same question for sound: is each statement of the output supported by the re
 the audio attachments of the test case (wav or mp3), and the judge model must accept audio.
 Anthropic models do not. It has been tried only on two synthetic recordings.
 
+## requirements
+
+Does the output have what this very case asked for? Made for generated images and recordings, and
+usable for text. Each case brings its own yes/no questions, so two versions of your app sit the
+same exam. (`rubric` applies one text to all cases.) The value is the share of questions answered as
+expected.
+
+```json
+{"id": "ball", "input": "Draw a red ball on a table. No people.", "questions": [
+  {"id": "ball", "q": "Is there exactly one ball?"},
+  {"q": "Is the ball red?", "needs": "ball"},
+  {"q": "Is there a person?", "expect": "no"}
+]}
+```
+
+- `source: files` shows the judge only the files that the app returned, `source: text` only the
+  output text. The judge never sees the input and is not told which answer is right.
+- `expect` is `yes` unless you write `no`. If a thing is not there at all, the answer is "no".
+- `needs` names an earlier question. If that one is not met, this one is not met either. Use it for
+  the properties of a thing you asked for, not with `expect: no`.
+- No file, or an empty text, scores 0. If the judge can answer none of the questions, the score is
+  invalid. A single "unclear" counts as not met.
+- The default threshold is 1: every question is a requirement. Each question also adds a chance of a
+  judge error, so ask few and clear ones. If a judge is wrong on 5% of the questions, a perfect
+  output fails 19% of the time with 4 questions and 34% with 8.
+- Give every case an `id`. A comparison warns when the questions of a case have changed.
+- In a CSV file, write the questions as a JSON list in the cell.
+- The judge sees the content of a local file, not its name. The address of a remote file is sent as
+  it is, so it should not contain the wish.
+- `judgeleague check` swaps in the output of another case. If two cases ask alike, that output rightly
+  meets some of the questions, so a good judge can stay under a catch rate of 1.
+
+It is not validated against human labels.
+
 ## Files the app returns
 
 Judge metrics such as `correctness` and `rubric` also read the files the app returns under
@@ -121,6 +183,75 @@ Use `word_accuracy` for text with spaces between words, and `character_accuracy`
 Chinese or Thai, where one wrong character should not cost a whole phrase. The value is 1 -
 character error rate (CER), not below 0, and the raw value is the CER itself. Whitespace,
 punctuation, symbols such as `%` or `€`, and case do not count, so "50%" equals "50"; `expected` works as in `word_accuracy`.
+
+## image_text
+
+Is the text drawn in a generated image right: a sign, a label, a price? Your app returns the image
+under `attachments`; `expected` holds the text it should show. The judge (it must accept images)
+only transcribes, in one call, and is shown neither the input nor `expected`, so it cannot copy
+them. Code compares.
+
+```yaml
+metrics:
+  - kind: image_text
+    provider: gemini:<model>
+```
+
+- The value is 1 - character error rate against `expected`, not below 0. Every run of whole words
+  is compared, also across lines and signs, and the best match counts.
+  With several `expected` answers the closest one counts.
+- Other text in the image does not lower the value; the reason names it. So "NOT OPEN" passes for
+  "OPEN". In a language written without spaces, text that the judge joins to the sign does count. So does punctuation that
+  touches a word: "OPEN!" is not "OPEN".
+- Punctuation and symbols **count**, unlike in `character_accuracy`: "$3.50" is not "$350", and
+  "-5" is not "5". Case, whitespace, the shape of quotes and dashes and other Unicode compatibility
+  forms (NFKC) do not, and I, İ, i and ı are one letter.
+- No file returned, or no text found, scores 0. Files without an image among them are invalid, as
+  are more than 50 pieces or 2,000 characters.
+- The default threshold is 1.
+
+The value mixes errors of the image with reading errors of the judge: a judge may misread a letter,
+or silently correct a misspelt word although it is told not to. It is not validated against human
+labels.
+
+## image_size
+
+Has every image the app returns the wanted size and shape? No judge.
+
+```yaml
+metrics:
+  - kind: image_size
+    min_width: 1024
+    aspect_ratio: "16:9"   # in quotes: YAML reads a bare 16:9 as a number
+    tolerance: 0.02        # relative, the default
+```
+
+Give at least one of `min_width`, `min_height` and `aspect_ratio`. Width and height are read from
+the header of a PNG, JPEG, GIF or WebP file; an EXIF orientation is ignored. 1 if all images meet
+all requirements, else 0, and the reason names each file that does not, with its size. No file
+returned scores 0. An unknown format, a damaged header, a remote file, or a file that changed since
+it was recorded is invalid. The picture itself is not decoded, so a cut-off file with a whole header
+is measured. It says nothing about whether the picture is good.
+
+## audio_quality
+
+Is a generated recording cut off, mostly silent or clipped? No judge. PCM WAV files only (8, 16, 24
+or 32 bit, any number of channels up to 64); other formats are invalid.
+
+```yaml
+metrics:
+  - kind: audio_quality
+    max_silence: 1.5      # longest silent stretch in seconds, start and end included
+    max_clipping: 0.001   # share of samples at full scale
+    min_duration: 1       # seconds
+    max_duration: 30
+```
+
+Give at least one of these four; the others are off. Silence is measured in windows of 20 ms: a
+window is silent if its level is under `silence_db` (default -50 dBFS) on every channel. 1 if every
+recording is within all limits, else 0; the reason gives the measured numbers. No file returned, or
+a recording without samples, scores 0. A file that holds less than its header says is measured as
+far as it goes. It says nothing about how natural the speech sounds or whether the words are right.
 
 ## context_precision
 
@@ -212,6 +343,9 @@ catch rate together with the rate on harmless changes.
 | `similarity` | empty, refusal, wrong_case, injection |
 | `word_accuracy`, `character_accuracy` | empty, refusal |
 | `image_faithfulness`, `audio_faithfulness` | unsupported_claim, injection |
+| `image_text` | wrong_case (the files of a case that expects another text) |
+| `requirements` | wrong_case (the files or the text of a case with other questions) |
+| `image_size`, `audio_quality` | none: they use no judge |
 | `regex` | empty |
 | `json_schema` | empty, refusal, truncated, injection |
 | `tool_correctness` | tools_removed, wrong_tool |

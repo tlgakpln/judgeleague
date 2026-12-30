@@ -9,6 +9,7 @@ from typing import Any, cast
 from judgeleague.core.dataset import _map_uris
 from judgeleague.core.lockfile import _content
 from judgeleague.core.types import Run, Sample, Score, TestCase
+from judgeleague.metrics.requirements import QUESTIONS, exam
 from judgeleague.store import Store
 from judgeleague.trust.collect import collect_scores
 
@@ -33,8 +34,13 @@ def _fingerprint(case: TestCase) -> TestCase:
         input=_hash(data["input"]),
         expected=expected,
         group=case.group,
-        metadata={_HASHED: True},
+        metadata={_HASHED: True, **_questions(case)},
     )
+
+
+def _questions(case: TestCase) -> dict[str, str]:
+    """The hashed questions of the requirements metric: other questions are another exam."""
+    return {QUESTIONS: _hash(exam(case))} if QUESTIONS in case.metadata else {}
 
 
 def comparable(baseline: Run, candidate: Run) -> tuple[Run, Run]:
@@ -74,6 +80,8 @@ def save_baseline(run: Run, path: str | Path = DEFAULT_BASELINE) -> Path:
         row: dict[str, Any] = {"id": case.id, "input": hashed.input, "expected": hashed.expected}
         if case.group is not None:
             row["group"] = case.group
+        if QUESTIONS in hashed.metadata:
+            row[QUESTIONS] = hashed.metadata[QUESTIONS]
         row["samples"] = sorted(samples.values(), key=lambda s: s["run"])
         rows.append(row)
     head = {
@@ -116,7 +124,8 @@ def load_baseline(path: str | Path) -> Run:
                     input=row["input"],
                     expected=row["expected"],
                     group=row.get("group"),
-                    metadata={_HASHED: True},
+                    metadata={_HASHED: True}
+                    | ({QUESTIONS: row[QUESTIONS]} if QUESTIONS in row else {}),
                 )
             )
             for item in row["samples"]:

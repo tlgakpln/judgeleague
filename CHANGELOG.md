@@ -22,6 +22,15 @@ release with a `DeprecationWarning`.
 - Reports, comparisons, pass rates and metric tests have a `threshold` field, in JSON too.
 - `character_accuracy`: 1 - character error rate, for text in languages written without spaces,
   such as Japanese, Chinese and Thai; no judge needed.
+- `requirements`: fixed yes/no questions of each test case ("Is there exactly one ball?"), answered
+  by a judge that sees only the output: the generated files or the text. A comparison warns when the
+  questions of a case have changed. Not validated against human labels.
+- `tests/live/evouna.py`: how often `correctness` agrees with people on 150 short answers of EVOUNA
+  (kappa 0.80; `contains` 0.69).
+- `image_text`: is the text drawn in a generated image right? A judge copies the text without seeing
+  what was expected, and code compares. Not validated against human labels.
+- `image_size` and `audio_quality`: size and shape of generated images; silence, clipping and length
+  of generated WAV files. No judge model.
 - `judgeleague label` handles images and recordings: the CSV lists the files of each row, and a page
   next to it shows the pictures and plays the sound. Label files of text runs are unchanged.
 

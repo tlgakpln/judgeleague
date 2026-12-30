@@ -49,6 +49,10 @@ def _expectations(metric: Metric, names: Sequence[str] | None) -> tuple[dict, bo
             "injection are assumed, so they do not affect the verdict; name the perturbations "
             "that must lower it"
         )
+    if table is not None and not expected:
+        notes.append(
+            f"no built-in damage tests {kind}: it needs no judge, so test it on your files"
+        )
     if names is not None:
         if skipped := [name for name in names if name not in expected]:
             notes.append(f"no expectation for {kind}, so not tried: {', '.join(skipped)}")

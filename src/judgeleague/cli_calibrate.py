@@ -90,7 +90,8 @@ def report(
     as_json: JsonOption = False,
 ) -> None:
     """The trust report of a stored RUN; with labels, also the corrected score."""
-    from judgeleague.render import to_json, to_text
+    from judgeleague.render import safe, to_json, to_text
+    from judgeleague.trust.collect import unmeasured
     from judgeleague.trust.labels import read_labels
     from judgeleague.trust.report import trust_report
 
@@ -116,8 +117,13 @@ def report(
         pass_threshold={k: v for k, v in thresholds.items() if k in names},
     )
     typer.echo(to_json(reports) if as_json else to_text(reports).rstrip("\n"))
+    dead = unmeasured(found)
+    for name, missing in dead.items():
+        say(f"could not measure {safe(name)}: {missing} invalid scores", err=True)
     if any(r.critical_failed for r in reports):
         raise typer.Exit(1)
+    if dead:
+        raise typer.Exit(3)
 
 
 @app.command()

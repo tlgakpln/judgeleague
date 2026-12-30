@@ -4,10 +4,10 @@ import numpy as np
 import pytest
 
 from judgeleague.comparison import compare
-from judgeleague.core.types import Run, Sample, Score
+from judgeleague.core.types import Run, Sample, Score, TestCase
 from judgeleague.html_report import case_data
 from judgeleague.render import to_text
-from judgeleague.trust.collect import collect_scores, pass_rates
+from judgeleague.trust.collect import collect_scores, pass_rates, unmeasured
 from judgeleague.trust.report import trust_report
 
 
@@ -126,3 +126,40 @@ def test_a_comparison_and_its_case_list_use_one_threshold(kinds):
     assert result.metrics[0].regressed[0].passed_after == 0
     (case,) = case_data(new, old, result, None, False)
     assert "failed" in case["f"]
+
+
+def _run_of(n, values, **fields):
+    """n cases; values gives the score of the first samples, the rest were never run."""
+    return Run(
+        id="r",
+        config_hash="c",
+        cases=[TestCase(id=f"c{i}", input="q") for i in range(n)],
+        samples=[Sample(test_case_id=f"c{i}") for i in range(len(values))],
+        scores=[
+            Score(
+                sample_id=f"c{i}:0",
+                metric="m",
+                value=value,
+                status="invalid" if value is None else "ok",
+            )
+            for i, value in enumerate(values)
+        ],
+        **fields,
+    )
+
+
+def test_unmeasured_is_over_a_tenth_of_the_score_slots():
+    assert unmeasured(_run_of(20, [None] * 2 + [1] * 18)) == {}
+    assert unmeasured(_run_of(20, [None] * 3 + [1] * 17)) == {"m": 3}
+
+
+def test_an_unfinished_run_counts_what_it_never_ran():
+    assert unmeasured(_run_of(20, [1] * 18, complete=False)) == {}
+    assert unmeasured(_run_of(20, [1] * 17, complete=False)) == {"m": 3}
+
+
+def test_a_trace_metric_owes_no_score_to_traces_it_never_scored():
+    run = _run_of(20, [1] * 20, lock={"import": {"sparse": True}})
+    run.scores = run.scores[:5]
+    assert unmeasured(run) == {}
+    assert unmeasured(_run_of(1, [], lock={"import": {"sparse": True}})) == {}

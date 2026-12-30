@@ -17,7 +17,8 @@ _HELP = """Evaluate LLM apps and see how far the scores can be trusted.
 
 Exit codes: 0 fine (an inconclusive comparison is fine too, and says so); 1 proven regression,
 critical violation or minimum pass rate missed; 2 usage or configuration error; 3 no answer: the
-run stopped unfinished (cost limit or interrupt) or over 10% of the scores are invalid.
+run stopped unfinished (cost limit or interrupt), over 10% of the scores are invalid, or
+nothing could be compared.
 """
 app = typer.Typer(
     help=_HELP,

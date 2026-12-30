@@ -156,14 +156,14 @@ def audit(
 
 
 def _audit(file, options, label_columns, by, critical, compare_to, rejudge, config, save, as_json):
-    from judgeleague.cli import _MAX_INVALID, _failed
+    from judgeleague.cli import _failed
     from judgeleague.comparison import compare
     from judgeleague.config import load_config
     from judgeleague.importers import load_results
     from judgeleague.render import pass_rates_text, to_json, to_text
     from judgeleague.render import safe as _safe
     from judgeleague.store import Store
-    from judgeleague.trust.collect import pass_rates
+    from judgeleague.trust.collect import _MAX_INVALID, pass_rates
     from judgeleague.trust.report import trust_report
 
     configured = load_config(config) if rejudge else settings(config)

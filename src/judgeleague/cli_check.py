@@ -60,10 +60,9 @@ def rejudge(
 
     The app is not called. Sample ids are kept, so human labels of RUN still apply.
     """
-    from judgeleague.cli import _MAX_INVALID
     from judgeleague.rejudging import arejudge
     from judgeleague.render import pass_rates_text, to_json, to_text
-    from judgeleague.trust.collect import pass_rates
+    from judgeleague.trust.collect import _MAX_INVALID, pass_rates
     from judgeleague.trust.report import trust_report
 
     configured, found, metrics, providers = _load(config, run, metric)

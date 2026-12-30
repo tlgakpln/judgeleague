@@ -11,29 +11,30 @@ src/judgeleague/apps.py — Ready-made apps to evaluate: a prompt template in fr
   L58-81 def prompt_app(provider: Provider | str, template: str, system: str | None = None, **params: object) -> Callable[[TestCase], Awaitable[dict]]
 src/judgeleague/baseline.py — Baselines: a small committable file of scores, and finding the run a reference names.
   L44-56 def files_of(case: TestCase) -> str | None
-  L64-72 def comparable(baseline: Run, candidate: Run) -> tuple[Run, Run]
-  L75-127 def save_baseline(run: Run, path: str | Path = DEFAULT_BASELINE) -> Path
-  L130-190 def load_baseline(path: str | Path) -> Run
-  L193-221 def resolve_run(ref: str, store_path: str | Path) -> Run
+  L64-66 def from_file(run: Run) -> bool
+  L69-77 def comparable(baseline: Run, candidate: Run) -> tuple[Run, Run]
+  L80-132 def save_baseline(run: Run, path: str | Path = DEFAULT_BASELINE) -> Path
+  L135-195 def load_baseline(path: str | Path) -> Run
+  L198-226 def resolve_run(ref: str, store_path: str | Path) -> Run
 src/judgeleague/canary.py — A few fixed items every judge should answer alike; a change hints at a silent model swap.
   L43-56 async def run_canary(metrics: Sequence[Metric], ledger: Ledger) -> dict[str, dict]
 src/judgeleague/cli.py — The judgeleague command: run and compare; the other commands have their own modules.
-  L87-250 def run(config: Annotated[Path, typer.Argument(help="Configuration file.")] = Path(CONFIG), name: Annotated[str | None, typer.Option(help="Name of the run.")] = None, repeats: Annotated[int | None, typer.Option(min=1, help="App runs per case.")] = None, resume: Annotated[str | None, typer.Option(metavar="ID", help="Continue a run.")] = None, max_cost: Annotated[float | None, typer.Option(help="Stop at this cost in USD.")] = None, update_lock: Annotated[bool, typer.Option("--update-lock", help="Rewrite eval.lock.")] = False, canary: Annotated[bool, typer.Option("--canary", help="Check judges for drift.")] = False, tag: Annotated[ list[str] | None, typer.Option(metavar="KEY=VALUE", help="Only cases with this metadata; no eval.lock."), ] = None, compare_to: Annotated[ str | None, typer.Option(metavar="REF", help="Compare with a run or baseline file (see compare)."), ] = None, save_baseline: Annotated[ str | None, typer.Option( metavar="[PATH]", help=f"Write a baseline file; default {BASELINE} next to CONFIG." ), ] = None, html: Annotated[Path | None, typer.Option(help="Also write an HTML report.")] = None, as_json: JsonOption = False) -> None
-  L257-292 def compare(baseline: Annotated[str, typer.Argument(help="Run or baseline file to compare against.")], candidate: Annotated[str, typer.Argument(help="Run or baseline file to judge.")], config: ConfigOption = Path(CONFIG), html: Annotated[Path | None, typer.Option(help="Also write an HTML report.")] = None, as_json: JsonOption = False) -> None
+  L103-263 def run(config: Annotated[Path, typer.Argument(help="Configuration file.")] = Path(CONFIG), name: Annotated[str | None, typer.Option(help="Name of the run.")] = None, repeats: Annotated[int | None, typer.Option(min=1, help="App runs per case.")] = None, resume: Annotated[str | None, typer.Option(metavar="ID", help="Continue a run.")] = None, max_cost: Annotated[float | None, typer.Option(help="Stop at this cost in USD.")] = None, update_lock: Annotated[bool, typer.Option("--update-lock", help="Rewrite eval.lock.")] = False, canary: Annotated[bool, typer.Option("--canary", help="Check judges for drift.")] = False, tag: Annotated[ list[str] | None, typer.Option(metavar="KEY=VALUE", help="Only cases with this metadata; no eval.lock."), ] = None, compare_to: Annotated[ str | None, typer.Option(metavar="REF", help="Compare with a run or baseline file (see compare)."), ] = None, save_baseline: Annotated[ str | None, typer.Option( metavar="[PATH]", help=f"Write a baseline file; default {BASELINE} next to CONFIG." ), ] = None, html: Annotated[Path | None, typer.Option(help="Also write an HTML report.")] = None, as_json: JsonOption = False) -> None
+  L270-313 def compare(baseline: Annotated[str, typer.Argument(help="Run or baseline file to compare against.")], candidate: Annotated[str, typer.Argument(help="Run or baseline file to judge.")], config: ConfigOption = Path(CONFIG), html: Annotated[Path | None, typer.Option(help="Also write an HTML report.")] = None, as_json: JsonOption = False) -> None
 src/judgeleague/cli_audit.py — judgeleague audit: the trust report of a results file made by any tool.
   L87-155 def audit(file: Annotated[Path, typer.Argument(help="Results: .csv, .jsonl or .json, one row per run.")], score: Annotated[ list[str] | None, typer.Option(metavar="COL", help="Score column; default: numeric columns within 0-1."), ] = None, label: Annotated[ list[str] | None, typer.Option( metavar="METRIC=COL", help="Column of human labels for a metric; some rows, drawn at random, are enough.", ), ] = None, column: Annotated[ list[str] | None, typer.Option(metavar="COL=FIELD", help="Column that holds input, output, id, ..."), ] = None, judge: Annotated[str | None, typer.Option(help="Name of the judge that scored.")] = None, no_judge: Annotated[ bool, typer.Option("--no-judge", help="Code computed the scores, no model did.") ] = False, format: Annotated[ str, typer.Option(help="auto, csv, jsonl, json, ragas, deepeval, langfuse or phoenix.") ] = "auto", scale: Annotated[ str | None, typer.Option(metavar="LOW:HIGH", help="Scale of the scores, such as 1:5.") ] = None, encoding: Annotated[str, typer.Option(help="Encoding of the file.")] = "utf-8-sig", by: Annotated[str | None, typer.Option(metavar="KEY", help="Report per value of KEY.")] = None, critical: Annotated[ list[str] | None, typer.Option(metavar="METRIC", help="One violation fails.") ] = None, compare_to: Annotated[ Path | None, typer.Option(metavar="FILE", help="Older results of the same cases, paired by id."), ] = None, rejudge: Annotated[ bool, typer.Option("--rejudge", help="Score again with the metrics of --config.") ] = False, config: ConfigOption = Path(CONFIG), save: Annotated[bool, typer.Option("--save", help="Store the results as a run.")] = False, as_json: JsonOption = False) -> None
 src/judgeleague/cli_base.py — What the commands share: the typer app, error handling and paths.
-  L35-36 def say(text: str, *, err: bool = False) -> None
-  L45-75 def guarded(command)
-  L97-101 def settings(config: Path)
-  L104-105 def store_path(config: Path) -> Path
+  L36-37 def say(text: str, *, err: bool = False) -> None
+  L46-76 def guarded(command)
+  L98-102 def settings(config: Path)
+  L105-106 def store_path(config: Path) -> Path
 src/judgeleague/cli_calibrate.py — judgeleague label, report and calibrate: human labels for a stored run.
   L35-76 def label(run: RunArgument, out: Annotated[Path, typer.Option(help="File to write.")] = Path("labels.csv"), n: Annotated[int, typer.Option("--n", min=1, help="Cases to draw.")] = 50, metric: Annotated[ str | None, typer.Option(help="Draw among the cases this metric scored.") ] = None, seed: Annotated[int, typer.Option(help="Another seed draws other cases.")] = 0, delimiter: Annotated[ str, typer.Option(help='Column separator; many spreadsheets need ";".') ] = ",", config: ConfigOption = Path(CONFIG)) -> None
-  L79-120 def report(run: RunArgument, labels: Annotated[ Path | None, typer.Option(help="The filled labels file (CSV with id and label).") ] = None, metric: Annotated[ str | None, typer.Option(help="Metric the labels are about, if the run has several.") ] = None, config: ConfigOption = Path(CONFIG), as_json: JsonOption = False) -> None
-  L123-175 def calibrate(run: RunArgument, labels: LabelsOption, metric: Annotated[ list[str] | None, typer.Option(help="Judge metric of CONFIG to compare; default: all of them."), ] = None, seed: Annotated[int, typer.Option(help="How the labels are split.")] = 0, max_cost: Annotated[float | None, typer.Option(help="Stop at this cost in USD.")] = None, config: ConfigOption = Path(CONFIG), as_json: JsonOption = False) -> None
+  L79-126 def report(run: RunArgument, labels: Annotated[ Path | None, typer.Option(help="The filled labels file (CSV with id and label).") ] = None, metric: Annotated[ str | None, typer.Option(help="Metric the labels are about, if the run has several.") ] = None, config: ConfigOption = Path(CONFIG), as_json: JsonOption = False) -> None
+  L129-181 def calibrate(run: RunArgument, labels: LabelsOption, metric: Annotated[ list[str] | None, typer.Option(help="Judge metric of CONFIG to compare; default: all of them."), ] = None, seed: Annotated[int, typer.Option(help="How the labels are split.")] = 0, max_cost: Annotated[float | None, typer.Option(help="Stop at this cost in USD.")] = None, config: ConfigOption = Path(CONFIG), as_json: JsonOption = False) -> None
 src/judgeleague/cli_check.py — judgeleague rejudge and check: score a stored run again, and test its metrics.
-  L50-113 def rejudge(run: RunArgument, metric: _MetricOption = None, max_cost: _CostOption = None, config: ConfigOption = Path(CONFIG), as_json: JsonOption = False) -> None
-  L116-184 def check(run: RunArgument, metric: _MetricOption = None, perturbation: Annotated[ list[str] | None, typer.Option( help="Change to try, repeatable. For a rubric or custom metric it must lower " "the score (controls excepted)." ), ] = None, n: Annotated[int, typer.Option("--n", min=1, help="Good outputs to damage.")] = 30, seed: Annotated[int, typer.Option(help="Another seed draws other outputs.")] = 0, max_cost: _CostOption = None, config: ConfigOption = Path(CONFIG), as_json: JsonOption = False) -> None
+  L50-112 def rejudge(run: RunArgument, metric: _MetricOption = None, max_cost: _CostOption = None, config: ConfigOption = Path(CONFIG), as_json: JsonOption = False) -> None
+  L115-183 def check(run: RunArgument, metric: _MetricOption = None, perturbation: Annotated[ list[str] | None, typer.Option( help="Change to try, repeatable. For a rubric or custom metric it must lower " "the score (controls excepted)." ), ] = None, n: Annotated[int, typer.Option("--n", min=1, help="Good outputs to damage.")] = 30, seed: Annotated[int, typer.Option(help="Another seed draws other outputs.")] = 0, max_cost: _CostOption = None, config: ConfigOption = Path(CONFIG), as_json: JsonOption = False) -> None
 src/judgeleague/cli_serve.py — judgeleague serve: browse the stored runs in a browser, on this machine only.
   L135-166 def make_server(config: Path, port: int) -> ThreadingHTTPServer
   L169-188 def serve(config: ConfigOption = Path(CONFIG), port: Annotated[int, typer.Option(min=0, max=65535, help="Port on this machine.")] = 8765, open_it: Annotated[bool, typer.Option("--open/--no-open", help="Open in the browser.")] = True) -> None
@@ -161,10 +162,10 @@ src/judgeleague/importers/values.py — Convert the cells of a results row to sc
   L132-140 def metadata_of(row: dict, column: str | None, extra: list[str]) -> dict
 src/judgeleague/integrations/__init__.py — Optional hooks into other tools; nothing here is imported unless that tool asks for it.
 src/judgeleague/integrations/pytest_plugin.py — pytest plugin: assert_eval() fails a test on a violation, a low pass rate or a regression.
-  L17-22 def pytest_addoption(parser: pytest.Parser) -> None
-  L25-26 def pytest_configure(config: pytest.Config) -> None
-  L29-31 def pytest_unconfigure(config: pytest.Config) -> None
-  L149-254 def assert_eval(dataset=None, app=None, metrics=None, *, run=None, baseline: str | Path | None = None, min_pass_rate=None, critical=(), pass_threshold=None, **evaluate_options: Any)
+  L16-21 def pytest_addoption(parser: pytest.Parser) -> None
+  L24-25 def pytest_configure(config: pytest.Config) -> None
+  L28-30 def pytest_unconfigure(config: pytest.Config) -> None
+  L147-252 def assert_eval(dataset=None, app=None, metrics=None, *, run=None, baseline: str | Path | None = None, min_pass_rate=None, critical=(), pass_threshold=None, **evaluate_options: Any)
 src/judgeleague/label_page.py — The page next to a labels file: every row with its pictures and recordings.
   L12-26 def file_problem(attachment: Attachment) -> str | None
   L65-88 def label_page_html(drawn: Sequence[tuple[dict, list[LabelFile]]], labels_name: str) -> str
@@ -364,18 +365,19 @@ src/judgeleague/trust/calibration.py — calibrate(): pick a judge on one half o
   L115-202 async def acalibrate(run: Run, labels: Mapping[str, int], judges: Mapping[str, Metric], *, pass_threshold: float | Mapping[str, float] | None = None, seed: int = 0, concurrency: int = 8, max_cost_usd: float | None = None, alpha: float = 0.05) -> CalibrationReport
   L266-282 def calibrate(run: Run, labels: Mapping[str, int], judges: Mapping[str, Metric], **options: Any) -> CalibrationReport
 src/judgeleague/trust/collect.py — Scores of a run arranged by metric and case, and per-case pass rates.
-  L24-36 class ScoredSample
-    L32-36 def value(self) -> float | None
-  L39-63 class ScoredCase
-    L50-53 def slots(self) -> list[float | None]
-    L55-58 def values(self) -> list[float]
-    L60-63 def filled(self, value: float) -> list[float]
-  L66-98 def collect_scores(run: Run) -> dict[str, dict[str, ScoredCase]]
-  L101-108 def kinds_of(*runs: Run | None) -> dict[str, str]
-  L111-117 def check_threshold(pass_threshold: float | Mapping[str, float] | None) -> None
-  L120-135 def thresholds_for(names: Iterable[str], pass_threshold: float | Mapping[str, float] | None, kinds: Mapping[str, str]) -> dict[str, float]
-  L138-141 def check_names(given: Iterable[str], known: Iterable[str], what: str) -> None
-  L144-179 def pass_rates(run: Run, *, min_pass_rate: float | Mapping[str, float] = 1.0, pass_threshold: float | Mapping[str, float] | None = None) -> list[PassRate]
+  L25-37 class ScoredSample
+    L33-37 def value(self) -> float | None
+  L40-64 class ScoredCase
+    L51-54 def slots(self) -> list[float | None]
+    L56-59 def values(self) -> list[float]
+    L61-64 def filled(self, value: float) -> list[float]
+  L67-99 def collect_scores(run: Run) -> dict[str, dict[str, ScoredCase]]
+  L102-110 def unmeasured(run: Run) -> dict[str, int]
+  L113-120 def kinds_of(*runs: Run | None) -> dict[str, str]
+  L123-129 def check_threshold(pass_threshold: float | Mapping[str, float] | None) -> None
+  L132-147 def thresholds_for(names: Iterable[str], pass_threshold: float | Mapping[str, float] | None, kinds: Mapping[str, str]) -> dict[str, float]
+  L150-153 def check_names(given: Iterable[str], known: Iterable[str], what: str) -> None
+  L156-191 def pass_rates(run: Run, *, min_pass_rate: float | Mapping[str, float] = 1.0, pass_threshold: float | Mapping[str, float] | None = None) -> list[PassRate]
 src/judgeleague/trust/correction.py — Correct a judge's mean score with human labels on a random subset of the cases.
   L25-37 class Correction
   L40-98 def corrected_bounds(judge_all: np.ndarray, judge: np.ndarray, human: np.ndarray, alpha: float = 0.05, tune: bool = True, codes_all: np.ndarray | None = None, codes: np.ndarray | None = None)

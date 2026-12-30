@@ -42,7 +42,6 @@ __all__ = [
     "cli_tools",
     "cli_view",
 ]
-_MAX_INVALID = 0.1  # above this share of invalid scores a run answers nothing
 
 
 def _comparison(baseline, candidate, configured):
@@ -66,6 +65,23 @@ def _failed(comparison) -> bool:
 def _compared(comparison) -> bool:
     """Whether at least one case was scored in both runs, on any metric."""
     return any(m.n for m in comparison.metrics)
+
+
+def _unmeasured_baseline(comparison, baseline, ref: str) -> list[str]:
+    """Say which of the compared metrics the baseline side could not measure; name them."""
+    from judgeleague.baseline import from_file
+    from judgeleague.render import safe
+    from judgeleague.trust.collect import unmeasured
+
+    shared = {m.metric for m in comparison.metrics}
+    found = {m: n for m, n in unmeasured(baseline).items() if m in shared}
+    where, advice = safe(ref), ""
+    if from_file(baseline):
+        where, advice = "the baseline", "; write a new baseline"
+    for metric, missing in found.items():
+        name = safe(metric)
+        say(f"could not measure {name} in {where}: {missing} invalid scores{advice}", err=True)
+    return list(found)
 
 
 class _RunCommand(TyperCommand):
@@ -117,7 +133,7 @@ def run(
     from judgeleague.config import load_config
     from judgeleague.pipeline import aevaluate, estimate
     from judgeleague.render import pass_rates_text, to_json, to_text
-    from judgeleague.trust.collect import pass_rates
+    from judgeleague.trust.collect import pass_rates, unmeasured
     from judgeleague.trust.report import trust_report
 
     if tag and (update_lock or save_baseline is not None):
@@ -183,16 +199,13 @@ def run(
     failed = bool(rates) or any(r.critical_failed for r in reports)
     failed = failed or bool(comparison and _failed(comparison))
     code = 1 if failed else 0
-    unmeasured = []
-    for report in reports:
-        missing, slots = report.n_invalid or 0, len(cases) * repeats
-        if report.n == 0 or missing > _MAX_INVALID * slots:
-            unmeasured.append(report.metric)
-            say(f"could not measure {report.metric}: {missing} invalid scores", err=True)
-            bad = (s.reason for s in result.scores if s.metric == report.metric and s.value is None)
-            if why := next(filter(None, bad), None):
-                say(f"  the first one: {why[:300]}", err=True)
-            code = code or 3
+    dead = unmeasured(result)
+    for metric, missing in dead.items():
+        say(f"could not measure {metric}: {missing} invalid scores", err=True)
+        bad = (s.reason for s in result.scores if s.metric == metric and s.value is None)
+        if why := next(filter(None, bad), None):
+            say(f"  the first one: {why[:300]}", err=True)
+        code = code or 3
     nothing_compared = comparison is not None and not _compared(comparison)
     if nothing_compared:
         say(f"could not compare with {compare_to}: no case was scored in both runs", err=True)
@@ -218,9 +231,9 @@ def run(
             say(f"\nCompared with {comparison.baseline_id}:\n{to_text(comparison)}")
     if save_baseline is not None:
         path = Path(save_baseline) if save_baseline else config.parent / BASELINE
-        if unmeasured:
+        if dead:
             say(
-                f"baseline not saved: could not measure {', '.join(unmeasured)}; see the first "
+                f"baseline not saved: could not measure {', '.join(dead)}; see the first "
                 "error above. Fix the cause, or remove a metric that cannot work "
                 "from the configuration",
                 err=True,
@@ -269,7 +282,8 @@ def compare(
     path of a baseline file.
     """
     from judgeleague.baseline import resolve_run
-    from judgeleague.render import to_json, to_text
+    from judgeleague.render import safe, to_json, to_text
+    from judgeleague.trust.collect import unmeasured
 
     configured = settings(config)
     runs = [resolve_run(ref, store_path(config)) for ref in (baseline, candidate)]
@@ -285,8 +299,15 @@ def compare(
             reports=cli_view.reports_of(runs[1], configured),
             pass_threshold=cli_view.thresholds_of(runs[1], configured),
         )
+    shared = {m.metric for m in result.metrics}
+    dead = {m: n for m, n in unmeasured(runs[1]).items() if m in shared}
+    for metric, missing in dead.items():
+        say(f"could not measure {safe(metric)}: {missing} invalid scores", err=True)
+    old = _unmeasured_baseline(result, runs[0], baseline)
     if _failed(result):
         raise typer.Exit(1)
     if not _compared(result):
         say("could not compare: no case was scored in both runs", err=True)
+        raise typer.Exit(3)
+    if dead or old:
         raise typer.Exit(3)

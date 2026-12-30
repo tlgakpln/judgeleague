@@ -9,6 +9,7 @@ from judgeleague.core.report_types import PassRate
 from judgeleague.core.types import Run, Sample
 
 PASS_THRESHOLD = 0.5
+_MAX_INVALID = 0.1  # above this share of invalid scores a metric is not measured
 # The score is the share of supported statements, and one unsupported statement is an error.
 # On RAGTruth a pass mark of 0.5 let 69 of 75 wrong answers through (docs/metrics.md).
 _KIND_THRESHOLDS = {
@@ -96,6 +97,17 @@ def collect_scores(run: Run) -> dict[str, dict[str, ScoredCase]]:
                 case_id, groups.get(case_id), used, 0 if sparse else len(order), unscored
             )
     return result
+
+
+def unmeasured(run: Run) -> dict[str, int]:
+    """{metric: invalid or missing scores} of the metrics with over 10% of their scores so."""
+    found = {}
+    for metric, cases in collect_scores(run).items():
+        slots = [value for case in cases.values() for value in case.slots]
+        missing = sum(value is None for value in slots)
+        if missing > _MAX_INVALID * len(slots):
+            found[metric] = missing
+    return found
 
 
 def kinds_of(*runs: Run | None) -> dict[str, str]:

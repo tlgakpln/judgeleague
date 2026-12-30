@@ -18,6 +18,11 @@ release with a `DeprecationWarning`.
   even with every answer wrong; `compare` and `audit --compare-to` already ended with 3. Check the
   scores, then write a new baseline with `judgeleague run --save-baseline`, without `--compare-to`:
   with it, no file is written in this case.
+- **Breaking:** `judgeleague compare` and `judgeleague report` now end with exit code 3 when over
+  10% of a metric's scores are invalid or missing, as `run` does: before, they ended with 0 even
+  when nearly every app call had failed. `compare` checks the metrics that both runs have, on both
+  sides. A proven failure still ends with 1. What is printed on stdout is the same; the reason is
+  on stderr. Fix the cause and run again; for a baseline, write a new one.
 - `assert_eval` warns when only some cases are compared, when a metric of the baseline was not run,
   when a shared metric could not be compared, and when `--judgeleague-update-baseline` writes one
   baseline file twice.

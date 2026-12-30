@@ -7,6 +7,7 @@ import sys
 import pytest
 from typer.testing import CliRunner
 
+from judgeleague.baseline import save_baseline
 from judgeleague.cli import app
 from judgeleague.store import Store
 
@@ -18,6 +19,12 @@ from judgeleague import metric
 @metric
 def dead(case, sample):
     raise RuntimeError("judge down")
+
+@metric
+def flaky(case, sample):
+    if int(case.id[1:]) < int(os.environ.get("JUDGE_DOWN", 0)):
+        raise RuntimeError("judge down")
+    return True
 
 def answer(case):
     print("noise from the app")
@@ -38,6 +45,7 @@ def project(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     monkeypatch.delenv("APP_BROKEN", raising=False)
     monkeypatch.delenv("APP_CRASHES", raising=False)
+    monkeypatch.delenv("JUDGE_DOWN", raising=False)
     monkeypatch.delitem(sys.modules, "cli_app", raising=False)
     monkeypatch.setattr(sys, "path", list(sys.path))
     (tmp_path / "cli_app.py").write_text(APP)
@@ -172,6 +180,87 @@ def test_a_proven_failure_stays_exit_1_when_nothing_compared(project):
     )
 
     assert NOTHING in _cli(*AGAINST, code=1).stderr
+
+
+def _cases(project, n):
+    rows = [{"id": f"c{i}", "input": f"q {i}", "expected": f"c{i}"} for i in range(n)]
+    (project / "q.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+
+
+INVALID = "could not measure exact: {} invalid scores"
+
+
+@pytest.mark.parametrize("crashes, n, code", [(27, 30, 3), (4, 30, 3), (3, 30, 0), (2, 20, 0)])
+def test_report_and_compare_refuse_over_a_tenth_invalid(project, monkeypatch, crashes, n, code):
+    _cases(project, n)
+    _cli("run", "--name", "good")
+    monkeypatch.setenv("APP_CRASHES", str(crashes))
+    _cli("run", "--name", "new", code=code)
+
+    for args in (["report", "new"], ["compare", "good", "new"]):
+        result = _cli(*args, code=code)
+        assert (INVALID.format(crashes) in result.stderr) == (code == 3)
+        assert "exact" in result.stdout and "could not measure" not in result.stdout
+        payload = json.loads(_cli(*args, "--json", code=code).stdout)
+        assert "exit_code" not in payload
+
+
+def test_a_proven_failure_beats_invalid_scores(project, monkeypatch):
+    _cli("run", "--name", "good")
+    (project / "judgeleague.yaml").write_text(
+        YAML.replace("[exact]", "[{kind: exact, critical: true}]")
+    )
+    monkeypatch.setenv("APP_BROKEN", "1")
+    monkeypatch.setenv("APP_CRASHES", "5")
+    _cli("run", "--name", "new", code=1)
+
+    for args in (["report", "new"], ["compare", "good", "new"]):
+        assert INVALID.format(5) in _cli(*args, code=1).stderr
+
+
+def _baseline_with_a_dead_judge(project, monkeypatch, name="judgeleague.baseline.json"):
+    """18 of 20 flaky scores of the baseline are invalid, exact is fine."""
+    _cases(project, 20)
+    (project / "judgeleague.yaml").write_text(YAML.replace("[exact]", "[exact, flaky]"))
+    monkeypatch.setenv("JUDGE_DOWN", "18")
+    _cli("run", "--name", "old", code=3)
+    monkeypatch.delenv("JUDGE_DOWN")
+    store = Store(project / ".judgeleague" / "runs.db")
+    save_baseline(store.get_run(store.list_runs()[0].id), project / name)
+
+
+IN_FILE = "could not measure flaky in the baseline: 18 invalid scores; write a new baseline"
+
+
+def test_compare_refuses_an_unmeasured_baseline(project, monkeypatch):
+    _baseline_with_a_dead_judge(project, monkeypatch)
+    _cli("run", "--name", "new")
+
+    assert IN_FILE in _cli("compare", "judgeleague.baseline.json", "new", code=3).stderr
+    stored = _cli("compare", "old", "new", code=3).stderr
+    assert "could not measure flaky in old: 18 invalid scores" in stored
+    assert "new baseline" not in stored
+    monkeypatch.setenv("APP_BROKEN", "1")
+    _cli("run", "--name", "bad")
+    assert IN_FILE in _cli("compare", "judgeleague.baseline.json", "bad", code=1).stderr
+
+
+def test_compare_names_both_unmeasured_sides(project, monkeypatch):
+    _baseline_with_a_dead_judge(project, monkeypatch)
+    monkeypatch.setenv("JUDGE_DOWN", "5")
+    _cli("run", "--name", "new", code=3)
+
+    said = _cli("compare", "judgeleague.baseline.json", "new", code=3).stderr
+
+    assert IN_FILE in said and "could not measure flaky: 5 invalid scores" in said
+
+
+def test_compare_ignores_a_metric_that_only_the_candidate_has(project):
+    _cli("run", "--name", "good")
+    (project / "judgeleague.yaml").write_text(YAML.replace("[exact]", "[exact, dead]"))
+    _cli("run", "--name", "new", code=3)
+
+    assert "could not measure" not in _cli("compare", "good", "new").stderr
 
 
 def test_json_has_only_json_on_stdout(project):

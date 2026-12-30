@@ -9,7 +9,6 @@ from typing import Any, cast
 import pytest
 
 _UPDATE = "--judgeleague-update-baseline"
-_MAX_INVALID = 0.1
 _configs: list[pytest.Config] = []  # a stack: pytester runs pytest inside pytest
 _WRITTEN = pytest.StashKey[set[Path]]()  # baseline files this session has written
 
@@ -38,16 +37,15 @@ def _listed(items: list[str]) -> str:
 
 def _unmeasured(run) -> dict[str, str]:
     """{metric: message} for metrics with too many invalid or missing scores."""
-    from judgeleague.trust.collect import collect_scores
+    from judgeleague.trust.collect import collect_scores, unmeasured
 
     reasons = {s.metric: s.reason for s in reversed(run.scores) if s.value is None and s.reason}
+    data = collect_scores(run)
     found = {}
-    for metric, cases in collect_scores(run).items():
-        slots = [value for case in cases.values() for value in case.slots]
-        missing = sum(value is None for value in slots)
-        if missing > _MAX_INVALID * len(slots):
-            why = f"; first reason: {reasons[metric]}" if metric in reasons else ""
-            found[metric] = f"{metric}: {missing} of {len(slots)} scores are invalid{why}"
+    for metric, missing in unmeasured(run).items():
+        total = sum(len(case.slots) for case in data[metric].values())
+        why = f"; first reason: {reasons[metric]}" if metric in reasons else ""
+        found[metric] = f"{metric}: {missing} of {total} scores are invalid{why}"
     return found
 
 

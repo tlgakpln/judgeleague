@@ -77,6 +77,21 @@ def test_label_then_report_then_calibrate(folder):
     assert "2 judge(s) x 50 labelled item(s)" in result.stderr
 
 
+def test_report_with_labels_prints_the_score_and_exits_3(folder):
+    store = Store(folder / ".judgeleague" / "runs.db")
+    run = store.get_run("run-1")
+    invalid = {"value": None, "status": "invalid"}
+    run.scores = [s.model_copy(update=invalid) for s in run.scores[:10]] + run.scores[10:]
+    store.save_run(run.model_copy(update={"id": "run-2"}))
+    rows = [f"q{i}:0,{'fail' if i % 3 == 0 else 'pass'}" for i in range(10, 60)]
+    (folder / "labels.csv").write_text("\n".join(["id,label", *rows]), encoding="utf-8")
+
+    result = _cli("report", "run-2", "--labels", "labels.csv", code=3)
+
+    assert "corrected with 50 human-labelled cases" in " ".join(result.stdout.split())
+    assert "could not measure loose: 10 invalid scores" in result.stderr
+
+
 def test_usage_errors(folder):
     assert "no human labels" in _cli("report", "last").output
     assert "give both" in _cli("report", "last", "--metric", "loose", code=2).output

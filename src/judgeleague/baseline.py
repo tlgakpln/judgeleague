@@ -61,6 +61,11 @@ def _questions(case: TestCase) -> dict[str, str]:
     return {QUESTIONS: _hash(exam(case))} if QUESTIONS in case.metadata else {}
 
 
+def from_file(run: Run) -> bool:
+    """Whether the run was read from a baseline file, which holds hashes instead of inputs."""
+    return any(_HASHED in case.metadata for case in run.cases)
+
+
 def comparable(baseline: Run, candidate: Run) -> tuple[Run, Run]:
     """Both runs in a form compare() can check: if one is a baseline file, both are hashed."""
     runs = (baseline, candidate)

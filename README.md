@@ -259,8 +259,9 @@ def test_drawings(assert_eval):
 `draw` returns `{"output": "", "attachments": [Attachment.from_path("drawing.png")]}`.
 
 `chart.png`, `light.mp4` and `cancel.wav` are in [examples/multimodal](https://github.com/tlgakpln/judgeleague/tree/main/examples/multimodal).
-Add `baseline="judgeleague.baseline.json"` to also fail when the app got worse than before; create the
-file with `pytest --judgeleague-update-baseline`.
+Add `baseline="text.baseline.json"` to also fail when the app got worse than before; create the
+file with `pytest --judgeleague-update-baseline`. Every test, and every `parametrize` case, needs
+its own baseline file: a shared one is overwritten.
 
 ## Can you trust the judge?
 

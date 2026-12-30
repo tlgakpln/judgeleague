@@ -50,6 +50,7 @@ src/judgeleague/cli_view.py — judgeleague view: a stored run as one HTML file.
   L48-110 def view(run: RunArgument, compare_to: Annotated[ str | None, typer.Option(metavar="REF", help="Run or baseline file to compare with.") ] = None, labels: Annotated[ Path | None, typer.Option(help="The filled labels file (CSV with id and label).") ] = None, metric: Annotated[ str | None, typer.Option(help="Metric the labels are about, if the run has several.") ] = None, config: ConfigOption = Path(CONFIG), out: Annotated[ Path | None, typer.Option(help="File to write; default .judgeleague/report-ID.html next to CONFIG."), ] = None, no_outputs: Annotated[ bool, typer.Option( "--no-outputs", help="Leave out inputs, outputs, contexts, steps and reasons, to share the file.", ), ] = False, open_it: Annotated[ bool | None, typer.Option("--open/--no-open", help="Open in the browser; default: only on a terminal."), ] = None) -> None
 src/judgeleague/comparison.py — Compare two runs case by case: did it get worse, or is it chance?
   L35-47 def input_start(case: TestCase | None, limit: int) -> str
+  L60-61 def case_ids(run: Run) -> set[str]
   L277-349 def compare(baseline: Run, candidate: Run, *, critical: Iterable[str] = (), pass_threshold: float | Mapping[str, float] | None = None, useful_difference: float = USEFUL_DIFFERENCE, max_latency_ms: float | None = None, max_cost_usd: float | None = None, alpha: float = 0.05) -> RunComparison
 src/judgeleague/config.py — judgeleague.yaml: the dataset, app and metrics of an evaluation, validated.
   L104-241 class Config(_Section)
@@ -160,10 +161,10 @@ src/judgeleague/importers/values.py — Convert the cells of a results row to sc
   L132-140 def metadata_of(row: dict, column: str | None, extra: list[str]) -> dict
 src/judgeleague/integrations/__init__.py — Optional hooks into other tools; nothing here is imported unless that tool asks for it.
 src/judgeleague/integrations/pytest_plugin.py — pytest plugin: assert_eval() fails a test on a violation, a low pass rate or a regression.
-  L16-21 def pytest_addoption(parser: pytest.Parser) -> None
-  L24-25 def pytest_configure(config: pytest.Config) -> None
-  L28-30 def pytest_unconfigure(config: pytest.Config) -> None
-  L104-187 def assert_eval(dataset=None, app=None, metrics=None, *, run=None, baseline: str | Path | None = None, min_pass_rate=None, critical=(), pass_threshold=None, **evaluate_options: Any)
+  L17-22 def pytest_addoption(parser: pytest.Parser) -> None
+  L25-26 def pytest_configure(config: pytest.Config) -> None
+  L29-31 def pytest_unconfigure(config: pytest.Config) -> None
+  L149-254 def assert_eval(dataset=None, app=None, metrics=None, *, run=None, baseline: str | Path | None = None, min_pass_rate=None, critical=(), pass_threshold=None, **evaluate_options: Any)
 src/judgeleague/label_page.py — The page next to a labels file: every row with its pictures and recordings.
   L12-26 def file_problem(attachment: Attachment) -> str | None
   L65-88 def label_page_html(drawn: Sequence[tuple[dict, list[LabelFile]]], labels_name: str) -> str

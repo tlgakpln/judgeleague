@@ -107,6 +107,10 @@ pytest
 BOT_CHANGE=concise pytest      # fails: WORSE THAN BASELINE
 ```
 
+It also fails when not one case can be compared with its baseline file. In your own tests give every
+`assert_eval`, and every `parametrize` case, its own baseline file;
+`pytest --judgeleague-update-baseline` writes it.
+
 ## Next
 
 - Your own app and dataset: [configuration reference](configuration.md)

@@ -57,7 +57,7 @@ def _name_cases(metrics: list[MetricComparison], runs: tuple[Run, Run]) -> None:
             change.input_start = texts.get(change.case_id, "")
 
 
-def _case_ids(run: Run) -> set[str]:
+def case_ids(run: Run) -> set[str]:
     return {c.id for c in run.cases} | {s.test_case_id for s in run.samples}
 
 
@@ -294,7 +294,7 @@ def compare(
     thresholds = thresholds_for(
         before.keys() | after.keys(), pass_threshold, kinds_of(candidate, baseline)
     )
-    common = sorted(_case_ids(baseline) & _case_ids(candidate))
+    common = sorted(case_ids(baseline) & case_ids(candidate))
     groups = {c.id: c.group for c in [*baseline.cases, *candidate.cases]}
     shared = sorted(before.keys() & after.keys())
     raw = {m: _paired(before[m], after[m], common, groups, alpha) for m in shared}
@@ -339,8 +339,8 @@ def compare(
         metrics=metrics,
         latency=_usage("latency_ms", baseline, candidate, groups, max_latency_ms, alpha),
         cost=_usage("cost_usd", baseline, candidate, groups, max_cost_usd, alpha),
-        only_baseline=sorted(_case_ids(baseline) - _case_ids(candidate)),
-        only_candidate=sorted(_case_ids(candidate) - _case_ids(baseline)),
+        only_baseline=sorted(case_ids(baseline) - case_ids(candidate)),
+        only_candidate=sorted(case_ids(candidate) - case_ids(baseline)),
         metrics_only_baseline=sorted(before.keys() - after.keys()),
         metrics_only_candidate=sorted(after.keys() - before.keys()),
         n_errors_baseline=sum(s.error is not None for s in baseline.samples),

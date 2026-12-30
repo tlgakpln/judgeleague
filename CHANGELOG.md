@@ -6,6 +6,17 @@ release with a `DeprecationWarning`.
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** `assert_eval` now fails when its `baseline` file exists and not one case can be
+  compared with it: no metric or no case is in both, or no shared case has a valid score in both.
+  Before, it only warned, so a test passed with every answer wrong. Give each test its own
+  baseline file; if you changed the cases or metrics on purpose, check the scores, then run
+  `pytest --judgeleague-update-baseline`.
+- `assert_eval` warns when only some cases are compared, when a metric of the baseline was not run,
+  when a shared metric could not be compared, and when `--judgeleague-update-baseline` writes one
+  baseline file twice.
+
 ### Fixed
 
 - Imported results with a `case_id` column and neither `id` nor `input` were paired by row
@@ -13,8 +24,8 @@ release with a `DeprecationWarning`.
   `case_id` is now the id there, and rows that share one count as repeats of one case. An empty
   `case_id` cell in such a file is now an error. A baseline
   that 0.3.0 saved from such a file must be made again: its ids are row numbers, so
-  `judgeleague compare` ends with exit code 3, and Python and the pytest plugin warn that no case
-  id is present in both runs.
+  `judgeleague compare` ends with exit code 3, Python warns that no case id is present in both
+  runs, and `assert_eval` fails.
 - A comparison in which a run's cases are numbered by row position now warns about it.
 
 ## [0.3.0] - 2026-12-30

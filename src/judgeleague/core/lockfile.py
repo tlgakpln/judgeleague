@@ -26,7 +26,7 @@ def _content(uri: str) -> str:
     try:
         with open(uri, "rb") as file:
             return "sha256:" + hashlib.file_digest(file, "sha256").hexdigest()
-    except OSError:
+    except (OSError, ValueError):  # ValueError: a name that no file can have
         return Path(uri).name
 
 

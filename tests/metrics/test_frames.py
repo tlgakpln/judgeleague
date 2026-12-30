@@ -193,3 +193,10 @@ def test_frames_in_a_message_stand_for_the_video_of_the_case():
     case = TestCase(id="c", input=[{"role": "user", "content": content}], attachments=[VIDEO])
     blocks = case_blocks(case, Sample(test_case_id="c", output="x"))
     assert [v.kind for _, v in blocks if not isinstance(v, str)] == ["image"]
+
+
+def test_a_name_that_no_file_can_have_does_not_stop_a_comparison():
+    file = Attachment(kind="image", uri="a\0b.png", mime="image/png")
+    case = TestCase(id="c", input="q", expected="ok", attachments=[file])
+    run = evaluate([case], lambda case: "ok", [ExactMatch()], store=None, lock=None)
+    assert not any("attachments" in w for w in compare(run, run).warnings)

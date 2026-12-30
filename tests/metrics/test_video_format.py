@@ -1,15 +1,80 @@
 """Tests for video_format on clips made here with PyAV."""
 
 import asyncio
+import struct
 import sys
+import wave
+from fractions import Fraction
 
+import numpy as np
 import pytest
 
 from judgeleague import Attachment, Sample, TestCase, VideoFormat, create_metric
 
-pytest.importorskip("av")
+av = pytest.importorskip("av")
 
-from ..test_video import _sound, _text, make_empty, make_video, turn  # noqa: E402
+_ONE = 0x10000  # of the 16.16 numbers in the display matrix of an MP4
+
+
+def make_video(path, times=(0, 100, 200), size=(64, 48), ratio=None, audio=False, shades=()):
+    """An mpeg4 clip with a frame at each time (ms); its top left quarter is white."""
+    width, height = size
+    picture = np.zeros((height, width, 3), np.uint8)
+    picture[: height // 2, : width // 2] = 255
+    with av.open(str(path), "w") as container:
+        stream = container.add_stream("mpeg4", rate=10)
+        codec = stream.codec_context
+        codec.width, codec.height, codec.pix_fmt = width, height, "yuv420p"
+        codec.time_base = Fraction(1, 1000)
+        if ratio:
+            codec.sample_aspect_ratio = ratio
+        sound = container.add_stream("aac", rate=8000, layout="mono") if audio else None
+        for number, moment in enumerate(times):
+            if shades:
+                picture[:] = shades[number]
+            frame = av.VideoFrame.from_ndarray(picture, format="rgb24")
+            frame.pts, frame.time_base = moment, Fraction(1, 1000)
+            container.mux(stream.encode(frame))
+        container.mux(stream.encode(None))
+        if sound:
+            quiet = av.AudioFrame.from_ndarray(
+                np.zeros((1, 1024), np.float32), format="fltp", layout="mono"
+            )
+            quiet.sample_rate, quiet.pts = 8000, 0
+            container.mux(sound.encode(quiet))
+            container.mux(sound.encode(None))
+    return path
+
+
+def turn(path, a, b, c, d):
+    """Set the display matrix of an MP4: x' = a x + c y, y' = b x + d y (ISO 14496-12)."""
+    data = path.read_bytes()
+    identity = struct.pack(">9i", _ONE, 0, 0, 0, _ONE, 0, 0, 0, 1 << 30)
+    start = data.index(identity, data.index(b"tkhd"))
+    matrix = struct.pack(">9i", a * _ONE, b * _ONE, 0, c * _ONE, d * _ONE, 0, 0, 0, 1 << 30)
+    path.write_bytes(data[:start] + matrix + data[start + len(matrix) :])
+    return path
+
+
+def _sound(path):
+    with wave.open(str(path), "wb") as file:
+        file.setparams((1, 2, 8000, 0, "NONE", ""))
+        file.writeframes(b"\0\0" * 800)
+    return path
+
+
+def _text(path):
+    path.write_text("not a video\n" * 100, "utf-8")
+    return path
+
+
+def make_empty(path):
+    """A video stream and not one frame in it."""
+    with av.open(str(path), "w") as container:
+        codec = container.add_stream("mpeg4", rate=10).codec_context
+        codec.width, codec.height, codec.pix_fmt = 64, 48, "yuv420p"
+        container.start_encoding()
+    return path
 
 
 def _score(metric, *files):

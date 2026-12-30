@@ -210,6 +210,9 @@ def run(
     if nothing_compared:
         say(f"could not compare with {compare_to}: no case was scored in both runs", err=True)
         code = code or 3
+    unsound = _unmeasured_baseline(comparison, baseline, str(compare_to)) if comparison else []
+    if unsound:
+        code = code or 3
 
     if as_json:
         payload = {
@@ -242,6 +245,12 @@ def run(
             say(
                 f"baseline not saved: nothing could be compared with {compare_to}; to replace it "
                 "on purpose, leave out --compare-to",
+                err=True,
+            )
+        elif unsound:
+            say(
+                f"baseline not saved: {compare_to} could not be measured for "
+                f"{', '.join(unsound)}; to replace it on purpose, leave out --compare-to",
                 err=True,
             )
         elif comparison and any(m.verdict == "worse" for m in comparison.metrics):

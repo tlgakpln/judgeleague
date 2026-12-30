@@ -23,6 +23,11 @@ release with a `DeprecationWarning`.
   when nearly every app call had failed. `compare` checks the metrics that both runs have, on both
   sides. A proven failure still ends with 1. What is printed on stdout is the same; the reason is
   on stderr. Fix the cause and run again; for a baseline, write a new one.
+- **Breaking:** a baseline, or older results, with over 10% invalid scores in a compared metric is
+  no longer accepted in silence: `run --compare-to` and `audit --compare-to` end with exit code 3,
+  `assert_eval` fails, and `--save-baseline` with `--compare-to` writes nothing. A proven
+  regression is still reported, with exit code 1. Fix the cause and write a new baseline: `run
+  --save-baseline` without `--compare-to`, or `pytest --judgeleague-update-baseline`.
 - `assert_eval` warns when only some cases are compared, when a metric of the baseline was not run,
   when a shared metric could not be compared, and when `--judgeleague-update-baseline` writes one
   baseline file twice.

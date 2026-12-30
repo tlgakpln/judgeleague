@@ -255,6 +255,47 @@ def test_compare_names_both_unmeasured_sides(project, monkeypatch):
     assert IN_FILE in said and "could not measure flaky: 5 invalid scores" in said
 
 
+def test_run_compare_to_an_unmeasured_baseline_exits_3(project, monkeypatch):
+    _baseline_with_a_dead_judge(project, monkeypatch)
+    baseline = project / "judgeleague.baseline.json"
+    good = baseline.read_bytes()
+
+    assert IN_FILE in _cli(*AGAINST, code=3).stderr
+    result = _cli(*AGAINST, "--json", code=3)
+    assert json.loads(result.stdout)["exit_code"] == 3 and IN_FILE in result.stderr
+    result = _cli(*AGAINST, "--save-baseline", code=3)
+    refused = (
+        "baseline not saved: judgeleague.baseline.json could not be measured for flaky; "
+        "to replace it on purpose, leave out --compare-to"
+    )
+    assert refused in result.stderr and result.stderr.count("baseline not saved") == 1
+    assert baseline.read_bytes() == good
+    stored = _cli("run", "--compare-to", "old", code=3).stderr
+    assert "could not measure flaky in old: 18 invalid scores" in stored
+
+    monkeypatch.setenv("APP_BROKEN", "1")
+    assert IN_FILE in _cli(*AGAINST, "--save-baseline", code=1).stderr
+    assert baseline.read_bytes() == good
+
+
+@pytest.mark.parametrize(
+    "variable, refusal",
+    [("JUDGE_DOWN", "could not measure flaky; see the first"), ("", "nothing could be compared")],
+)
+def test_an_unmeasured_baseline_is_not_the_first_refusal(project, monkeypatch, variable, refusal):
+    _baseline_with_a_dead_judge(project, monkeypatch)
+    if variable:
+        monkeypatch.setenv(variable, "18")
+    else:
+        rows = [{"id": f"d{i}", "input": f"q {i}", "expected": f"d{i}"} for i in range(20)]
+        (project / "q.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+
+    result = _cli(*AGAINST, "--save-baseline", code=3)
+
+    assert f"baseline not saved: {refusal}" in result.stderr
+    assert result.stderr.count("baseline not saved") == 1
+
+
 def test_compare_ignores_a_metric_that_only_the_candidate_has(project):
     _cli("run", "--name", "good")
     (project / "judgeleague.yaml").write_text(YAML.replace("[exact]", "[exact, dead]"))

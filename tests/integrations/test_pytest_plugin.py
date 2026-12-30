@@ -237,13 +237,22 @@ def test_shared_traces_that_were_never_scored_are_not_valid_scores(pytester):
     assert "base.json: no shared case has a valid score in the baseline" in _said(result)
 
 
-def test_a_metric_that_could_not_be_compared_is_named(pytester):
-    cases = [TestCase(id=f"c{i}", input=f"q{i}", expected=f"c{i}") for i in range(10)]
+def _two_metric_baseline(pytester, ids, invalid):
+    """base.json with exact and contains, the first `invalid` contains scores unreadable."""
+    cases = [TestCase(id=name, input=f"q{i}", expected=f"c{i}") for i, name in enumerate(ids)]
     metrics = [ExactMatch(), Contains()]
     old = evaluate(cases, lambda case: case.expected, metrics, store=None, lock=None)
-    invalid = {"value": None, "status": "invalid"}
-    scores = [s.model_copy(update=invalid) if s.metric == "contains" else s for s in old.scores]
+    dead = {f"{name}:0" for name in ids[:invalid]}
+    change = {"value": None, "status": "invalid"}
+    scores = [
+        s.model_copy(update=change) if s.metric == "contains" and s.sample_id in dead else s
+        for s in old.scores
+    ]
     save_baseline(old.model_copy(update={"scores": scores}), pytester.path / "base.json")
+
+
+def test_a_metric_that_could_not_be_compared_is_named(pytester):
+    _two_metric_baseline(pytester, ["c0", *(f"x{i}" for i in range(19))], invalid=1)
 
     result = _run(pytester, metrics="ExactMatch(), Contains()")
 
@@ -251,3 +260,30 @@ def test_a_metric_that_could_not_be_compared_is_named(pytester):
     said = _said(result)
     assert "base.json: metric contains: no shared case has a valid score in both; it was" in said
     assert "metric exact: no shared case" not in said
+
+
+UNMEASURED = "base.json: it could not measure contains (9 invalid scores), so a regression there"
+
+
+@pytest.mark.parametrize("broken, regression", [("False", False), ("'all'", True)])
+def test_an_unmeasured_baseline_fails(pytester, broken, regression):
+    _two_metric_baseline(pytester, [f"c{i}" for i in range(10)], invalid=9)
+
+    result = _run(pytester, broken=broken, metrics="ExactMatch(), Contains()")
+
+    result.assert_outcomes(failed=1)
+    said = _said(result)
+    assert f"judgeleague cannot rely on baseline {UNMEASURED}" in said
+    assert "does not say that the app got worse" not in said
+    assert ("WORSE THAN BASELINE: exact" in said) == regression
+    assert ("the app failed the evaluation" in said) == regression
+
+
+def test_an_unmeasured_run_hides_an_unmeasured_baseline(pytester):
+    _two_metric_baseline(pytester, [f"c{i}" for i in range(10)], invalid=9)
+
+    result = _run(pytester, broken="'crash'", metrics="ExactMatch(), Contains()")
+
+    result.assert_outcomes(failed=1)
+    assert "could not measure the app" in _said(result)
+    assert "cannot rely on baseline" not in _said(result)

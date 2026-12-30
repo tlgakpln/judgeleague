@@ -49,23 +49,42 @@ def _unmeasured(run) -> dict[str, str]:
     return found
 
 
-def _uncompared(run, before, result) -> str | None:
-    """Why not one case could be compared with the baseline; None if one was."""
+def _unusable(run, before, result, name: str) -> str | None:
+    """The failure text if the baseline shows nothing: no case compared, or a metric unmeasured."""
     from judgeleague.comparison import case_ids
-    from judgeleague.trust.collect import collect_scores
+    from judgeleague.trust.collect import collect_scores, unmeasured
 
     if any(item.n for item in result.metrics):
-        return None
+        compared = {item.metric for item in result.metrics}
+        found = [
+            f"{metric} ({missing} invalid scores)"
+            for metric, missing in unmeasured(before).items()
+            if metric in compared
+        ]
+        if not found:
+            return None
+        return (
+            f"judgeleague cannot rely on baseline {name}: it could not measure {', '.join(found)}, "
+            "so a regression there can go unseen. Check the scores of this run first, then write a "
+            f"new baseline: pytest {_UPDATE}"
+        )
     ids = case_ids(run) & case_ids(before)
     old = collect_scores(before)
     shared = [item.metric for item in result.metrics]
     if not shared:
-        return "no metric is in both the baseline and this run"
-    if not ids:
-        return "no case is in both the baseline and this run"
-    if not any(old[metric][i].values for metric in shared for i in ids):
-        return "no shared case has a valid score in the baseline"
-    return "no case has a valid score in both the baseline and this run"
+        reason = "no metric is in both the baseline and this run"
+    elif not ids:
+        reason = "no case is in both the baseline and this run"
+    elif not any(old[metric][i].values for metric in shared for i in ids):
+        reason = "no shared case has a valid score in the baseline"
+    else:
+        reason = "no case has a valid score in both the baseline and this run"
+    return (
+        f"judgeleague could not compare with baseline {name}: {reason}. This does not say that the "
+        "app got worse. If another test writes this file, give each test its own. If you changed "
+        "the cases or metrics on purpose, check the scores of this run first, then write a new "
+        f"baseline: pytest {_UPDATE}"
+    )
 
 
 def _left_out(run, result) -> list[str]:
@@ -88,7 +107,7 @@ def _left_out(run, result) -> list[str]:
 
 
 def _regressions(run, path: Path, critical, pass_threshold, skip) -> tuple[list[str], str | None]:
-    """(lines for proven regressions, why nothing was compared); warns about what is not proven."""
+    """(lines for proven regressions, what is wrong with the baseline); warns about the rest."""
     from judgeleague.baseline import load_baseline
     from judgeleague.comparison import compare
     from judgeleague.render_base import safe
@@ -137,7 +156,7 @@ def _regressions(run, path: Path, critical, pass_threshold, skip) -> tuple[list[
                 f"{item.metric}: inconclusive against the baseline; {len(item.regressed)} case(s) "
                 "got worse, which could be chance."
             )
-    return lines, _uncompared(run, before, result)
+    return lines, _unusable(run, before, result, path.name)
 
 
 def _warn(message: str) -> None:
@@ -161,8 +180,9 @@ def assert_eval(
     Fails on a violation of a `critical` metric, a case below `min_pass_rate` (a number, or
     {metric: number}), a proven regression against the `baseline` file (relative to the pytest
     root folder), a baseline file with which not one case can be compared, or more than 10%
-    invalid scores. Each test needs a baseline file of its own. evaluate_options go to
-    evaluate(), which here writes no eval.lock unless lock= is given. Returns the run.
+    invalid scores, in this run or in the baseline. Each test needs a baseline file of its own.
+    evaluate_options go to evaluate(), which here writes no eval.lock unless lock= is given.
+    Returns the run.
     """
     __tracebackhide__ = True
     from judgeleague.baseline import save_baseline
@@ -204,7 +224,7 @@ def assert_eval(
         broken += pass_rates_text(rates).splitlines()
     config = _configs[-1] if _configs else None
     update = config is not None and config.getoption(_UPDATE, default=False)
-    uncompared = None
+    unusable = None
     if baseline is not None:
         path = Path(baseline)
         if config is not None and not path.is_absolute():
@@ -224,15 +244,8 @@ def assert_eval(
         elif not path.exists():
             _warn(f"no baseline at {path}; create it with: pytest {_UPDATE}")
         else:
-            lines, reason = _regressions(run, path, critical, pass_threshold, unmeasured)
+            lines, unusable = _regressions(run, path, critical, pass_threshold, unmeasured)
             broken += lines
-            if reason:
-                uncompared = (
-                    f"judgeleague could not compare with baseline {path.name}: {reason}. This "
-                    "does not say that the app got worse. If another test writes this file, give "
-                    "each test its own. If you changed the cases or metrics on purpose, check the "
-                    f"scores of this run first, then write a new baseline: pytest {_UPDATE}"
-                )
 
     message = []
     if broken:
@@ -243,10 +256,8 @@ def assert_eval(
             "got worse:",
             *unmeasured.values(),
         ]
-    elif uncompared:
-        message.append(
-            textwrap.fill(uncompared, 100, subsequent_indent="  ", break_on_hyphens=False)
-        )
+    elif unusable:
+        message.append(textwrap.fill(unusable, 100, subsequent_indent="  ", break_on_hyphens=False))
     if message:
         pytest.fail("\n".join(message), pytrace=False)
     return run

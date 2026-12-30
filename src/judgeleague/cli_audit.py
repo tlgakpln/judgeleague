@@ -156,7 +156,7 @@ def audit(
 
 
 def _audit(file, options, label_columns, by, critical, compare_to, rejudge, config, save, as_json):
-    from judgeleague.cli import _failed
+    from judgeleague.cli import _failed, _unmeasured_baseline
     from judgeleague.comparison import compare
     from judgeleague.config import load_config
     from judgeleague.importers import load_results
@@ -215,6 +215,8 @@ def _audit(file, options, label_columns, by, critical, compare_to, rejudge, conf
             code = code or 3
     if comparison and not any(m.n for m in comparison.metrics):
         say("could not compare: no case was scored in both files", err=True)
+        code = code or 3
+    if comparison and _unmeasured_baseline(comparison, old, str(compare_to)):
         code = code or 3
 
     saved = None

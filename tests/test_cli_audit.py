@@ -98,3 +98,23 @@ def test_usage_errors_are_one_safe_line(folder):
     _cli("results.csv", "--rejudge", "--score", "correctness", code=2)
     _cli("missing.csv", code=2)
     _cli("results.csv", "--rejudge", code=2)  # no configuration
+
+
+def _two(path, s, t):
+    rows = [
+        {"id": f"c{i}", "input": f"q{i}", "output": "a", "s": s[i], "t": t[i]} for i in range(20)
+    ]
+    path.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+    return str(path)
+
+
+@pytest.mark.parametrize("t, code", [(1, 3), (0, 1)])
+def test_audit_refuses_an_unmeasured_older_file(folder, t, code):
+    old = _two(folder / "old.jsonl", [None] * 18 + [1] * 2, [1] * 20)
+    new = _two(folder / "new.jsonl", [1] * 20, [t] * 20)
+
+    result = _cli(new, "--compare-to", old, "--json", code=code)
+
+    assert json.loads(result.stdout)["exit_code"] == code
+    assert "could not measure s in " in result.stderr
+    assert "old.jsonl: 18 invalid scores" in result.stderr and "new baseline" not in result.stderr

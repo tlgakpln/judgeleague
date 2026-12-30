@@ -10,10 +10,11 @@ src/judgeleague/__init__.py — Evaluate LLM apps with scores you can trust.
 src/judgeleague/apps.py — Ready-made apps to evaluate: a prompt template in front of a model.
   L58-81 def prompt_app(provider: Provider | str, template: str, system: str | None = None, **params: object) -> Callable[[TestCase], Awaitable[dict]]
 src/judgeleague/baseline.py — Baselines: a small committable file of scores, and finding the run a reference names.
-  L46-54 def comparable(baseline: Run, candidate: Run) -> tuple[Run, Run]
-  L57-102 def save_baseline(run: Run, path: str | Path = DEFAULT_BASELINE) -> Path
-  L105-162 def load_baseline(path: str | Path) -> Run
-  L165-193 def resolve_run(ref: str, store_path: str | Path) -> Run
+  L44-56 def files_of(case: TestCase) -> str | None
+  L64-72 def comparable(baseline: Run, candidate: Run) -> tuple[Run, Run]
+  L75-124 def save_baseline(run: Run, path: str | Path = DEFAULT_BASELINE) -> Path
+  L127-187 def load_baseline(path: str | Path) -> Run
+  L190-218 def resolve_run(ref: str, store_path: str | Path) -> Run
 src/judgeleague/canary.py — A few fixed items every judge should answer alike; a change hints at a silent model swap.
   L43-56 async def run_canary(metrics: Sequence[Metric], ledger: Ledger) -> dict[str, dict]
 src/judgeleague/cli.py — The judgeleague command: run and compare; the other commands have their own modules.
@@ -49,7 +50,7 @@ src/judgeleague/cli_view.py — judgeleague view: a stored run as one HTML file.
   L48-110 def view(run: RunArgument, compare_to: Annotated[ str | None, typer.Option(metavar="REF", help="Run or baseline file to compare with.") ] = None, labels: Annotated[ Path | None, typer.Option(help="The filled labels file (CSV with id and label).") ] = None, metric: Annotated[ str | None, typer.Option(help="Metric the labels are about, if the run has several.") ] = None, config: ConfigOption = Path(CONFIG), out: Annotated[ Path | None, typer.Option(help="File to write; default .judgeleague/report-ID.html next to CONFIG."), ] = None, no_outputs: Annotated[ bool, typer.Option( "--no-outputs", help="Leave out inputs, outputs, contexts, steps and reasons, to share the file.", ), ] = False, open_it: Annotated[ bool | None, typer.Option("--open/--no-open", help="Open in the browser; default: only on a terminal."), ] = None) -> None
 src/judgeleague/comparison.py — Compare two runs case by case: did it get worse, or is it chance?
   L35-47 def input_start(case: TestCase | None, limit: int) -> str
-  L262-334 def compare(baseline: Run, candidate: Run, *, critical: Iterable[str] = (), pass_threshold: float | Mapping[str, float] | None = None, useful_difference: float = USEFUL_DIFFERENCE, max_latency_ms: float | None = None, max_cost_usd: float | None = None, alpha: float = 0.05) -> RunComparison
+  L269-341 def compare(baseline: Run, candidate: Run, *, critical: Iterable[str] = (), pass_threshold: float | Mapping[str, float] | None = None, useful_difference: float = USEFUL_DIFFERENCE, max_latency_ms: float | None = None, max_cost_usd: float | None = None, alpha: float = 0.05) -> RunComparison
 src/judgeleague/config.py — judgeleague.yaml: the dataset, app and metrics of an evaluation, validated.
   L104-241 class Config(_Section)
     L137-140 def metric_names(self) -> list[str]
@@ -99,24 +100,24 @@ src/judgeleague/core/runner.py — Call the app on test cases: a worker pool, ti
   L142-167 async def call_app(app: App, case: TestCase, run_idx: int, timeout: float | None) -> Sample
   L170-202 async def run_app(app: App, jobs: Sequence[tuple[TestCase, int]], on_sample: Callable[[TestCase, Sample], Awaitable[None]], *, concurrency: int = 8, timeout: float | None = None, stop: Callable[[], bool] = lambda: False) -> bool
 src/judgeleague/core/types.py — All pydantic data models shared across judgeleague.
-  L58-82 class Attachment(_Model)
-    L66-69 def is_remote(self) -> bool
-    L71-82 def from_path(cls, path: str | Path, kind: AttachmentKind | None = None) -> Self
-  L85-89 class TextPart(_Model)
-  L104-107 class ImagePart(_MediaPart)
-  L110-113 class AudioPart(_MediaPart)
-  L119-123 class Message(_Model)
-  L126-131 class ToolCall(_Model)
-  L134-160 class Step(_Model)
-    L155-160 def from_tool_call(cls, call: ToolCall, t_ms: float | None = None) -> Self
-  L163-175 class TestCase(_StoredModel)
-  L178-206 class Sample(_StoredModel)
-    L193-200 def tool_calls(self) -> list[ToolCall] | None
-  L209-226 class MetricResult(_StoredModel)
-  L229-235 class Score(MetricResult)
-  L238-249 class Completion(_Model)
-  L252-292 class Run(_Model)
-  L295-304 class RunSummary(_Model)
+  L60-99 class Attachment(_Model)
+    L83-86 def is_remote(self) -> bool
+    L88-99 def from_path(cls, path: str | Path, kind: AttachmentKind | None = None) -> Self
+  L102-106 class TextPart(_Model)
+  L121-124 class ImagePart(_MediaPart)
+  L127-130 class AudioPart(_MediaPart)
+  L136-140 class Message(_Model)
+  L143-148 class ToolCall(_Model)
+  L151-177 class Step(_Model)
+    L172-177 def from_tool_call(cls, call: ToolCall, t_ms: float | None = None) -> Self
+  L180-192 class TestCase(_StoredModel)
+  L195-223 class Sample(_StoredModel)
+    L210-217 def tool_calls(self) -> list[ToolCall] | None
+  L226-243 class MetricResult(_StoredModel)
+  L246-252 class Score(MetricResult)
+  L255-266 class Completion(_Model)
+  L269-309 class Run(_Model)
+  L312-321 class RunSummary(_Model)
 src/judgeleague/execution.py — One run: call, score, store sample by sample, stop at the cost limit, resume, eval.lock.
   L26-37 class BudgetExceededError(Exception)
   L75-193 async def execute(cases: list[TestCase], app: App, metrics: Sequence[Metric], *, repeats: int, name: str | None, concurrency: int, timeout: float | None, store: Store | None, resume: str | None, max_cost_usd: float | None, on_progress: Progress | None, canary: bool, verdicts: dict | None = None, earlier: float = 0.0) -> Run
@@ -190,25 +191,27 @@ src/judgeleague/metrics/function.py — Turn a plain function into a metric with
   L43-44 def metric(*, name: str | None = None) -> Callable[[_Function], FunctionMetric]
   L45-52 def metric(function=None, /, *, name=None)
 src/judgeleague/metrics/image_text.py — Is the text drawn in a generated image right? The judge transcribes, code compares.
-  L76-133 class ImageText(JudgeMetric)
-    L91-94 def blocker(self, case: TestCase) -> str | None
+  L77-140 class ImageText(JudgeMetric)
+    L92-95 def blocker(self, case: TestCase) -> str | None
 src/judgeleague/metrics/json_schema.py — The JSON Schema metric; every pattern that meets model output runs under a time limit.
   L172-238 class JsonSchema(BaseMetric)
 src/judgeleague/metrics/judge.py — Ask a judge model for a verdict: prompt files, delimited data, one repair, call tracking.
   L27-39 def track_judge_calls() -> Iterator[list[Completion]]
   L42-53 def load_prompt(name: str, lang: str = "en") -> dict
   L69-102 async def ask_judge(provider: "Provider", messages: Sequence[Message], check: _Check, repair: str, *, repeat: int = 0, params: Mapping[str, object] | None = None) -> dict
-  L130-254 class JudgeMetric(BaseMetric)
+  L130-256 class JudgeMetric(BaseMetric)
     L188-195 def provider(self) -> "Provider"
     L197-200 async def aclose(self) -> None
     L202-205 def describe(self) -> dict[str, object]
-    L240-243 def blocker(self, case: TestCase) -> str | None
+    L242-245 def blocker(self, case: TestCase) -> str | None
 src/judgeleague/metrics/judge_input.py — The material a judge sees: blocks of untrusted data with a delimiter it cannot forge.
   L22-23 class JudgeError(Exception)
-  L31-37 def step_blocks(steps: Sequence[Step]) -> list[Block]
-  L40-54 def input_blocks(case: TestCase) -> list[Block]
-  L57-82 def case_blocks(case: TestCase, sample: Sample, *, steps: bool = False, answers: Sequence[str] | None = None, output: bool = True) -> list[Block]
-  L85-105 def render_blocks(blocks: Sequence[Block], reminder: str) -> tuple[str, str | list]
+  L26-28 def is_video(files: Iterable[Attachment]) -> bool
+  L31-33 def visible(files: Sequence[Attachment]) -> list[Attachment]
+  L72-78 def step_blocks(steps: Sequence[Step]) -> list[Block]
+  L81-95 def input_blocks(case: TestCase) -> list[Block]
+  L98-126 def case_blocks(case: TestCase, sample: Sample, *, steps: bool = False, answers: Sequence[str] | None = None, output: bool = True) -> list[Block]
+  L129-150 def render_blocks(blocks: Sequence[Block], reminder: str) -> tuple[str, str | list]
 src/judgeleague/metrics/media.py — Checks on generated images and recordings without a model: pixel size, loudness and length.
   L125-176 class ImageSize(BaseMetric)
   L257-328 class AudioQuality(BaseMetric)

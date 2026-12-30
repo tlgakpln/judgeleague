@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, cast
 from judgeleague.core.types import Completion, Message, MetricResult, Sample, TestCase
 from judgeleague.metrics.base import _SECRET, BaseMetric, invalid
 from judgeleague.metrics.json_schema import _unique_keys
-from judgeleague.metrics.judge_input import Block, JudgeError, render_blocks
+from judgeleague.metrics.judge_input import Block, JudgeError, is_video, render_blocks
 
 if TYPE_CHECKING:  # providers load httpx, so they are imported only when used
     from judgeleague.providers.base import Provider
@@ -209,6 +209,8 @@ class JudgeMetric(BaseMetric):
     ) -> dict:
         """Send the task and the data; reply names the reply format in judge.yaml."""
         prompt = self._prompt
+        if "frames" in prompt and is_video(v for _, v in blocks if not isinstance(v, str)):
+            task = f"{task.strip()}\n\n{prompt['frames'].strip()}"
         code, content = render_blocks(blocks, prompt["reminder"])
         system = Template(prompt["system"]).substitute(
             code=code, task=task.strip(), format=prompt["format"][reply].strip()

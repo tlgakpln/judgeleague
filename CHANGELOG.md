@@ -29,6 +29,11 @@ release with a `DeprecationWarning`.
   (kappa 0.80; `contains` 0.69).
 - `image_text`: is the text drawn in a generated image right? A judge copies the text without seeing
   what was expected, and code compares. Not validated against human labels.
+- Frames of a video: an image attachment can have a time (`at`), and `image_faithfulness`,
+  `requirements` and `image_text` judge the frames as one video. The prompt file of `image_faithfulness` changed for this, so an
+  upgrade reports judge drift once for it. Requests about still images are the same. If you pin
+  `prompt_sha256`, update it; before `judgeleague check` on an older run, use `judgeleague rejudge`.
+- A comparison warns when a case with the same id has different attachments.
 - `judgeleague questions` and `draft_questions()`: a model drafts the questions for `requirements` once,
   into a new dataset file for you to review.
 - `speech_accuracy`: does a generated recording say the expected words? A judge writes down what it hears

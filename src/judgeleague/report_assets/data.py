@@ -17,7 +17,7 @@ Media = Callable[[Attachment], str | None]
 
 def has_content(run: Run) -> bool:
     """False for a run read from a baseline file: it holds hashes, no inputs or outputs."""
-    return not run.cases or any(case.metadata != {_HASHED: True} for case in run.cases)
+    return not run.cases or any(_HASHED not in case.metadata for case in run.cases)
 
 
 def _plain(value: object) -> str:

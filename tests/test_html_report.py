@@ -134,6 +134,9 @@ def test_baseline_file_has_no_outputs_and_says_so(tmp_path):
     old = _data(page)[0]["base"][0]
     assert "out" not in old and old["sc"][0][:3] == ["m", 1, 1.0]
     assert "it holds scores, no inputs" in to_html(before)
+    # Hashed questions and files next to the mark change nothing.
+    before.cases[0].metadata["questions"] = "sha256:0"
+    assert "its outputs cannot be shown" in to_html(_run("b", bad=3), baseline=before)
 
 
 def test_save_and_wrong_comparison(tmp_path):

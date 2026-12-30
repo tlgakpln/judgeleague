@@ -6,6 +6,7 @@ import unicodedata
 from judgeleague.core.types import MetricResult, Sample, TestCase
 from judgeleague.metrics.base import invalid, register
 from judgeleague.metrics.judge import _REASON_LIMIT, JudgeMetric, _reasoned
+from judgeleague.metrics.judge_input import is_video
 from judgeleague.metrics.reference import _answers, _fold
 
 _MAX_PIECES = 50
@@ -104,6 +105,12 @@ class ImageText(JudgeMetric):
             return invalid(f"an expected text is longer than {_MAX_CHARS} characters")
         data = await self._judge(self._prompt["task"], "items", images, _check_texts, repeat)
         pieces = [text.strip() for text in data["texts"] if text.strip()]
+        many = len(pieces) > _MAX_PIECES or sum(map(len, pieces)) > _MAX_CHARS
+        if many and is_video(file for _, file in images):  # one sign in sixty frames is one sign
+            first: dict[str, str] = {}
+            for piece in pieces:
+                first.setdefault(_normalise(piece), piece)
+            pieces = list(first.values())
         # A judge may split a sign into pieces or join two signs, so whole words are compared.
         words = [
             (n, word, plain)

@@ -6,7 +6,7 @@ from typing import Any, Literal, cast
 
 import numpy as np
 
-from judgeleague.baseline import _HASHED, comparable
+from judgeleague.baseline import _HASHED, comparable, files_of
 from judgeleague.core.lockfile import diff_locks
 from judgeleague.core.report_types import (
     CaseChange,
@@ -34,7 +34,7 @@ _Cases = Mapping[str, ScoredCase]
 
 def input_start(case: TestCase | None, limit: int) -> str:
     """The beginning of the input on one line (a chat: the last user message); "" if unknown."""
-    if case is None or case.metadata == {_HASHED: True}:
+    if case is None or _HASHED in case.metadata:
         return ""
     text = case.input
     if not isinstance(text, str):
@@ -237,6 +237,13 @@ def _warnings(baseline: Run, candidate: Run, common: list[str]) -> list[str]:
     ]
     if changed:
         warnings.append(f"same case id but different input or expected: {', '.join(changed)}")
+    swapped = []
+    for i in common:
+        held = {files_of(cases[i]) for cases in (old, new) if i in cases}
+        if len(held) == 2 and None not in held:  # None: not known
+            swapped.append(i)
+    if swapped:
+        warnings.append(f"same case id but different attachments: {', '.join(swapped)}")
     if all("requirements" in kinds_of(run).values() for run in (baseline, candidate)):
         asked = [i for i in common if i in old and i in new and exam(old[i]) != exam(new[i])]
         if asked:

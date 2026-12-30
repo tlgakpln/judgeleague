@@ -252,7 +252,7 @@ unsupported, and the judge caught only 6 of the 75.
 
 - It measures; it does not certify that an AI is safe.
 - Except for `faithfulness` and `correctness`, no judge metric has been compared with people yet.
-- No video or robot metrics, no score for how natural speech or how good a picture is, no red teaming, no hosted dashboard.
+- Video only as frames that you supply. No robot metrics, no score for how natural speech or how good a picture is, no red teaming, no hosted dashboard.
 
 [All known limits](https://github.com/tlgakpln/judgeleague/blob/main/docs/limits.md), and when
 [DeepEval, Promptfoo, Ragas or Inspect](https://github.com/tlgakpln/judgeleague/blob/main/docs/limits.md#when-another-tool-fits-better) fits better.

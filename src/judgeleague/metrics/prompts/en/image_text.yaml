@@ -7,5 +7,7 @@ task: |
   2. Copy letter by letter exactly what is drawn, including spelling mistakes, missing or doubled letters, digits, currency signs and punctuation. Never correct a word to the one that was probably meant, and never complete it.
   3. Write a letter that cannot be read as "?".
   4. If there is no text, return an empty list. The rule above about empty or refusing outputs does not apply to this task.
+frames: |
+  The images are moments of one video, in order. List a text that stays on screen, or comes back, only once.
 format:
   items: '{"reasoning": "...", "texts": ["...", "..."]}'

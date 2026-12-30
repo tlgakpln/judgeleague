@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 from judgeleague.core.types import MetricResult, Sample, TestCase
 from judgeleague.metrics.base import register
 from judgeleague.metrics.judge import _REASON_LIMIT, JudgeMetric, _reasoned
-from judgeleague.metrics.judge_input import Block, JudgeError
+from judgeleague.metrics.judge_input import Block, JudgeError, visible
 
 if TYPE_CHECKING:
     from judgeleague.providers.base import Provider
@@ -137,7 +137,7 @@ class Requirements(JudgeMetric):
         if self.source == "text":
             shown = [("output", sample.output)] if sample.output.strip() else []
         else:
-            shown = [("output file", file) for file in sample.attachments]
+            shown = [("output file", file) for file in visible(sample.attachments)]
         # Nothing to look at would meet every "expect: no", so it is not put to the judge.
         if not shown:
             what = "the output is empty" if self.source == "text" else "the app returned no file"

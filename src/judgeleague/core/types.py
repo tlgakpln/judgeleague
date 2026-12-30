@@ -3,6 +3,7 @@
 import hashlib
 import mimetypes
 import re
+from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated, Any, ClassVar, Literal, Self, cast
@@ -14,6 +15,7 @@ from pydantic import (
     Field,
     JsonValue,
     field_validator,
+    model_serializer,
     model_validator,
 )
 
@@ -62,6 +64,21 @@ class Attachment(_Model):
     uri: str
     mime: str
     sha256: str | None = None
+    at: float | None = Field(default=None, ge=0)  # seconds into the video this frame is from
+
+    @model_validator(mode="after")
+    def _only_frames_have_a_time(self) -> Self:
+        if self.at is not None and self.kind != "image":
+            raise ValueError("only an image, a frame of a video, can have a time (at)")
+        return self
+
+    @model_serializer(mode="wrap")
+    def _leave_out_no_time(self, dump: Callable) -> dict:
+        # Case ids, dataset hashes and cached judge replies from before "at" existed stay valid.
+        data = dump(self)
+        if data.get("at", 0) is None:
+            del data["at"]
+        return data
 
     @property
     def is_remote(self) -> bool:

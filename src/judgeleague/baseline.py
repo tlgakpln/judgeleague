@@ -16,6 +16,8 @@ from judgeleague.trust.collect import collect_scores
 DEFAULT_BASELINE = "judgeleague.baseline.json"
 BASELINE_VERSION = 1
 _FORMAT = "judgeleague.baseline"
+_FILES = "judgeleague_files"  # what files_of() says, if it is known
+_NO_FILES = "none"
 _HASHED = "judgeleague_hashed"  # case metadata key: input and expected are hashes
 
 
@@ -28,14 +30,30 @@ def _fingerprint(case: TestCase) -> TestCase:
     if _HASHED in case.metadata:
         return case
     data = _map_uris(case, _content).model_dump(mode="json")
+    files = files_of(case)
     expected = None if data["expected"] is None else _hash(data["expected"])
     return TestCase(
         id=case.id,
         input=_hash(data["input"]),
         expected=expected,
         group=case.group,
-        metadata={_HASHED: True, **_questions(case)},
+        metadata={_HASHED: True, **_questions(case), **({_FILES: files} if files else {})},
     )
+
+
+def files_of(case: TestCase) -> str | None:
+    """What the attachments of a case hold, as one text; None if that is not known."""
+    if _HASHED in case.metadata:
+        return cast(str | None, case.metadata.get(_FILES))
+    found = []
+    for file in case.attachments:
+        digest = f"sha256:{file.sha256.lower()}" if file.sha256 else file.uri
+        if not file.sha256 and not file.is_remote:
+            digest = _content(file.uri)
+            if not digest.startswith("sha256:"):
+                return None
+        found.append([digest, file.at])
+    return _hash(found) if found else _NO_FILES
 
 
 def _questions(case: TestCase) -> dict[str, str]:
@@ -80,6 +98,9 @@ def save_baseline(run: Run, path: str | Path = DEFAULT_BASELINE) -> Path:
         row: dict[str, Any] = {"id": case.id, "input": hashed.input, "expected": hashed.expected}
         if case.group is not None:
             row["group"] = case.group
+        files = files_of(hashed)
+        if files != _NO_FILES:
+            row["attachments"] = files
         if QUESTIONS in hashed.metadata:
             row[QUESTIONS] = hashed.metadata[QUESTIONS]
         row["samples"] = sorted(samples.values(), key=lambda s: s["run"])
@@ -93,6 +114,7 @@ def save_baseline(run: Run, path: str | Path = DEFAULT_BASELINE) -> Path:
         "config_hash": run.config_hash,
         "judges": {s.metric: s.judge_id for s in run.scores},
         "lock": run.lock,
+        "attachments": True,  # a case without them has none; older files do not say
     }
     # One case per line keeps diffs readable.
     top = json.dumps(head, indent=2, sort_keys=True, allow_nan=False)[:-2]
@@ -117,7 +139,9 @@ def load_baseline(path: str | Path) -> Run:
         )
     try:
         cases, samples, scores = [], [], []
+        silent = _NO_FILES if data.get("attachments") else None
         for row in data["cases"]:
+            files = row.get("attachments", silent)
             cases.append(
                 TestCase(
                     id=row["id"],
@@ -125,6 +149,7 @@ def load_baseline(path: str | Path) -> Run:
                     expected=row["expected"],
                     group=row.get("group"),
                     metadata={_HASHED: True}
+                    | ({_FILES: files} if files else {})
                     | ({QUESTIONS: row[QUESTIONS]} if QUESTIONS in row else {}),
                 )
             )

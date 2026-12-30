@@ -124,6 +124,33 @@ Invalid without an image, and when the output states no fact. It has been tried 
 drawings of coloured shapes: treat its scores as `unverified` until you have compared them with
 your own labels.
 
+## Video
+
+A video is judged by still frames of it. Give the frames as image attachments with their time `at`,
+in seconds and in order; the judge sees each with its time.
+
+```json
+{"id": "clip", "input": "What happens?", "attachments": [
+  {"kind": "image", "uri": "clip/000.png", "mime": "image/png", "at": 0},
+  {"kind": "image", "uri": "clip/001.png", "mime": "image/png", "at": 1}
+]}
+```
+
+- `image_faithfulness` then checks statements about the video, times included. A time counts as right
+  if it is off by no more than the gap between two frames.
+- `requirements` (`source: files`) and `image_text` take the frames your app returns the same way. A
+  text that stays on screen counts once.
+- Only these three metrics tell the judge that the frames are one video. Others, such as `rubric`,
+  show them with their times; say in your criteria that they are frames of a video.
+- What happens between two frames is not seen: how often something moved, a short flash, how smooth
+  the motion is. `image_faithfulness` counts such a statement ("it jumps twice") as wrong, even if it
+  is true. The sound is not judged either.
+- Next to frames, the video file itself is left out. Without frames, a video is invalid. One case
+  holds the frames of one video.
+
+Tried on ten frames of one clip drawn by code, with twelve statements, half of them false
+(`gemini-3.5-flash-lite`): all twelve as expected. Real footage has not been tried.
+
 ## audio_faithfulness
 
 The same question for sound: is each statement of the output supported by the recording? It reads

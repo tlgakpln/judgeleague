@@ -29,6 +29,12 @@ scores are equal.
 
 Cases are paired by id. Cases that exist in only one run are listed, not used.
 
+Decide the number of cases before you look. Checking after every few cases and stopping when the
+difference looks significant raises false alarms: for pass/fail scores about 13% instead of at most 5% when looking
+after every 5 pairs from 10 to 100 (simulated without a real difference, 40% of pairs differing).
+If conditions drift over time, alternate the two versions instead of running all of A and then
+all of B.
+
 - Pass/fail scores, one run each: exact McNemar test with Tango's score interval. Exact
   coverage is 93% or more, except when nearly all pairs flip the same way (at n = 10, true
   difference beyond +/-0.95: 90%).

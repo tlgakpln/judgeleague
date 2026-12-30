@@ -235,6 +235,14 @@ def _warnings(baseline: Run, candidate: Run, common: list[str]) -> list[str]:
         and i in new
         and (old[i].input, old[i].expected) != (new[i].input, new[i].expected)
     ]
+    if common and any(
+        run.lock.get("import", {}).get("ids") == "row" for run in (baseline, candidate)
+    ):
+        warnings.append(
+            "cases were paired by row position, because a run was imported without an id or "
+            "input column: the same results in another row order give wrong changes; add an id "
+            'column, or name one with columns={"your_column": "id"} (--column your_column=id)'
+        )
     if changed:
         warnings.append(f"same case id but different input or expected: {', '.join(changed)}")
     swapped = []

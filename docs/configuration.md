@@ -272,6 +272,11 @@ Exit codes are those of `run`. An empty cell or text in a score column is an inv
 0. Repeated ids are repeats of one case and must have the same input. The file is only read:
 nothing in it is executed.
 
+The id of a case is the `id` column (or the one named with `--column COL=id`), else it is made
+from `input` and `expected`; a `case_id` column is the id only when the file has neither `id` nor
+`input`. With none of these, cases are numbered by row, and a comparison warns that the same
+results in another order would give wrong changes.
+
 In Python: `run, labels = load_results("results.csv", labels={"correctness": "human"})`, then
 `trust_report(run, labels)`; `rejudge(run, [Faithfulness("openai:...")])` scores again.
 

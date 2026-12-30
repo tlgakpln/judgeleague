@@ -98,6 +98,9 @@ def _fields(names: list[str], columns: dict[str, str], reserved: set[str]) -> di
     if "answer" in free and "answer" not in found.values():
         field = "output" if "output" not in found else "expected"
         found.setdefault(field, "answer")
+    # Only here, not an alias: beside an id or an input, case_id may mean anything else.
+    if "case_id" in free and not {"id", "input"} & found.keys():
+        found["id"] = "case_id"
     return found
 
 
@@ -190,6 +193,10 @@ def build(
     if "output" not in found:
         notes.append("no output column")
     ids = "column" if "id" in found else "content" if "input" in found else "row"
+    if ids == "content" and "case_id" in extra:
+        notes.append(
+            'case_id was not used; choose it with columns={"case_id": "id"} (--column case_id=id)'
+        )
     if ids == "row":
         notes.append("no id or input column: every row is its own case, numbered by position")
 
@@ -205,7 +212,7 @@ def build(
             if ids == "column":
                 case_id = row.get(found["id"])
                 if missing(case_id):
-                    raise ValueError("empty id")
+                    raise ValueError(f"empty id in column {found['id']!r}")
                 case_id = text(case_id)
             elif ids == "row":
                 case_id = f"row-{index}"

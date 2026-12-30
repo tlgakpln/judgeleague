@@ -2,7 +2,7 @@
 
 import json
 
-from judgeleague import ExactMatch, evaluate
+from judgeleague import ExactMatch, evaluate, load_results
 from judgeleague.baseline import load_baseline, save_baseline
 from judgeleague.comparison import compare
 from judgeleague.core.dataset import load_dataset
@@ -112,6 +112,21 @@ def test_latency_and_cost():
         "inconclusive",
         False,
     )
+
+
+def test_cases_paired_by_row_position_are_reported(tmp_path):
+    def imported(name, scores):
+        path = tmp_path / name
+        path.write_text("episode,s\n" + "".join(f"e{i},{v}\n" for i, v in scores), "utf-8")
+        return load_results(path, scores=["s"])[0]
+
+    old = imported("old.csv", [(0, 1), (1, 0)])
+    new = imported("new.csv", [(1, 0), (0, 1)])
+    saved = load_baseline(save_baseline(old, tmp_path / "baseline.json"))
+
+    for before in (old, saved):
+        assert any("row position" in w for w in compare(before, new).warnings)
+    assert not any("row position" in w for w in compare(_run([1]), _run([0], "b")).warnings)
 
 
 def test_unmeasured_latency_and_no_common_cases():

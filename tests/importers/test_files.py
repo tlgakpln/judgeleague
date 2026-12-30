@@ -133,6 +133,56 @@ def test_no_id_and_no_input_numbers_the_rows(tmp_path):
     assert run.lock["import"]["ids"] == "row"
 
 
+def _imported(path, header, rows):
+    text = "".join(",".join(map(str, row)) + "\n" for row in [header, *rows])
+    return load_results(write(path, text), scores=["s"])[0]
+
+
+def test_a_case_id_column_pairs_rows_in_any_order(tmp_path):
+    rows = [(f"c{i}", i % 2) for i in range(8)]
+    old = _imported(tmp_path / "old.csv", ["case_id", "s"], rows)
+    new = _imported(tmp_path / "new.csv", ["case_id", "s"], rows[::-1])
+
+    result = compare(old, new)
+
+    (metric,) = result.metrics
+    assert (metric.n, metric.regressed, metric.improved) == (8, [], [])
+    assert not any("row position" in w for w in result.warnings)
+
+
+@pytest.mark.parametrize(
+    "header, rows, ids, ignored",
+    [
+        (["id", "case_id", "s"], [("a", "x", 1), ("b", "x", 0)], ["a", "b"], False),
+        (["input", "case_id", "s"], [("q1", "x", 1), ("q2", "x", 0)], None, True),
+        (["input", "case_id", "s"], [("q1", "x", 1), ("q2", "", 0)], None, True),
+    ],
+)
+def test_case_id_is_left_alone_beside_an_id_or_input(tmp_path, header, rows, ids, ignored):
+    run = _imported(tmp_path / "r.csv", header, rows)
+
+    assert run.lock["import"]["ids"] == ("column" if ids else "content")
+    assert len(run.cases) == 2
+    assert ids is None or [c.id for c in run.cases] == ids
+    values = [row[header.index("case_id")] or None for row in rows]
+    assert [c.metadata.get("case_id") for c in run.cases] == values
+    assert any("case_id was not used" in n for n in run.lock["import"]["notes"]) == ignored
+
+
+def test_an_empty_case_id_names_the_column(tmp_path):
+    with pytest.raises(ValueError, match="empty id in column 'case_id'"):
+        _imported(tmp_path / "r.csv", ["case_id", "s"], [("a", 1), ("", 0)])
+
+
+def test_a_case_id_that_numbers_the_rows_does_not_split_repeats(tmp_path):
+    rows = [(f"q{i % 5}", i, 1) for i in range(40)]
+
+    run = _imported(tmp_path / "r.csv", ["input", "case_id", "s"], rows)
+
+    assert len(run.cases) == 5
+    assert sorted(s.run_idx for s in run.samples) == sorted(list(range(8)) * 5)
+
+
 def test_the_run_can_be_stored_and_read_back(tmp_path):
     path = jsonl(
         tmp_path / "r.jsonl",

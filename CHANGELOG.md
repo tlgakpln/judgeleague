@@ -6,6 +6,17 @@ release with a `DeprecationWarning`.
 
 ## [Unreleased]
 
+### Fixed
+
+- Imported results with a `case_id` column and neither `id` nor `input` were paired by row
+  number, so the same results in another row order showed wrong changes, without a warning.
+  `case_id` is now the id there, and rows that share one count as repeats of one case. An empty
+  `case_id` cell in such a file is now an error. A baseline
+  that 0.3.0 saved from such a file must be made again: its ids are row numbers, so
+  `judgeleague compare` ends with exit code 3, and Python and the pytest plugin warn that no case
+  id is present in both runs.
+- A comparison in which a run's cases are numbered by row position now warns about it.
+
 ## [0.3.0] - 2026-12-30
 
 ### Changed

@@ -13,8 +13,16 @@ from judgeleague.store import Store
 APP = """
 import os
 
+from judgeleague import metric
+
+@metric
+def dead(case, sample):
+    raise RuntimeError("judge down")
+
 def answer(case):
     print("noise from the app")
+    if int(case.id[1:]) < int(os.environ.get("APP_CRASHES", 0)):
+        raise RuntimeError("boom")
     wrong = os.environ.get("APP_BROKEN") and case.id != "c0"
     return "no" if wrong else case.id
 """
@@ -29,6 +37,7 @@ metrics: [exact]
 def project(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     monkeypatch.delenv("APP_BROKEN", raising=False)
+    monkeypatch.delenv("APP_CRASHES", raising=False)
     monkeypatch.delitem(sys.modules, "cli_app", raising=False)
     monkeypatch.setattr(sys, "path", list(sys.path))
     (tmp_path / "cli_app.py").write_text(APP)
@@ -61,6 +70,56 @@ def test_run_save_compare(project, monkeypatch):
     assert payload["kind"] == "run_comparison"
     _cli("run", "--compare-to", "good", "--html", "run.html", code=1)
     assert "BROKE: exact got worse" in (project / "run.html").read_text("utf-8")
+
+
+REFUSED = "baseline not saved: could not measure {}; see the first error above. Fix the cause"
+
+
+def test_an_unmeasured_run_writes_no_baseline(project, monkeypatch):
+    baseline = project / "judgeleague.baseline.json"
+    monkeypatch.setenv("APP_CRASHES", "10")
+
+    result = _cli("run", "--save-baseline", code=3)
+
+    assert REFUSED.format("exact") in result.stderr and not baseline.exists()
+    monkeypatch.delenv("APP_CRASHES")
+    _cli("run", "--save-baseline")
+    good = baseline.read_bytes()
+    monkeypatch.setenv("APP_CRASHES", "10")
+    assert REFUSED.format("exact") in _cli("run", "--save-baseline", code=3).stderr
+    assert baseline.read_bytes() == good
+
+
+@pytest.mark.parametrize("crashes, code", [(2, 0), (3, 3)])
+def test_a_baseline_allows_up_to_a_tenth_invalid(project, monkeypatch, crashes, code):
+    rows = [{"id": f"c{i}", "input": f"q {i}", "expected": f"c{i}"} for i in range(20)]
+    (project / "q.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+    monkeypatch.setenv("APP_CRASHES", str(crashes))
+
+    _cli("run", "--save-baseline", code=code)
+
+    assert (project / "judgeleague.baseline.json").exists() == (code == 0)
+
+
+def test_one_unmeasured_metric_refuses_the_whole_baseline(project):
+    (project / "judgeleague.yaml").write_text(YAML.replace("[exact]", "[exact, dead]"))
+
+    result = _cli("run", "--save-baseline", code=3)
+
+    assert REFUSED.format("dead") in result.stderr
+    assert not (project / "judgeleague.baseline.json").exists()
+
+
+def test_an_unmeasured_run_that_is_also_worse_gives_one_reason(project, monkeypatch):
+    _cli("run", "--save-baseline")
+    (project / "judgeleague.yaml").write_text(YAML.replace("[exact]", "[exact, dead]"))
+    monkeypatch.setenv("APP_BROKEN", "1")
+
+    result = _cli("run", "--compare-to", "judgeleague.baseline.json", "--save-baseline", code=1)
+
+    assert "BROKE: exact got worse" in result.output
+    assert REFUSED.format("dead") in result.stderr
+    assert result.stderr.count("baseline not saved") == 1
 
 
 def test_json_has_only_json_on_stdout(project):

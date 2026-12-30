@@ -178,9 +178,11 @@ def run(
     failed = bool(rates) or any(r.critical_failed for r in reports)
     failed = failed or bool(comparison and _failed(comparison))
     code = 1 if failed else 0
+    unmeasured = []
     for report in reports:
         missing, slots = report.n_invalid or 0, len(cases) * repeats
         if report.n == 0 or missing > _MAX_INVALID * slots:
+            unmeasured.append(report.metric)
             say(f"could not measure {report.metric}: {missing} invalid scores", err=True)
             bad = (s.reason for s in result.scores if s.metric == report.metric and s.value is None)
             if why := next(filter(None, bad), None):
@@ -207,7 +209,14 @@ def run(
             say(f"\nCompared with {comparison.baseline_id}:\n{to_text(comparison)}")
     if save_baseline is not None:
         path = Path(save_baseline) if save_baseline else config.parent / BASELINE
-        if comparison and any(m.verdict == "worse" for m in comparison.metrics):
+        if unmeasured:
+            say(
+                f"baseline not saved: could not measure {', '.join(unmeasured)}; see the first "
+                "error above. Fix the cause, or remove a metric that cannot work "
+                "from the configuration",
+                err=True,
+            )
+        elif comparison and any(m.verdict == "worse" for m in comparison.metrics):
             say(f"baseline not saved: the run is worse than {compare_to}", err=True)
         else:
             write_baseline(result, path)

@@ -16,6 +16,9 @@ release with a `DeprecationWarning`.
 - `assert_eval` warns when only some cases are compared, when a metric of the baseline was not run,
   when a shared metric could not be compared, and when `--judgeleague-update-baseline` writes one
   baseline file twice.
+- `judgeleague run --save-baseline` writes no file when a metric could not be measured (over 10%
+  of its scores are invalid), so it no longer replaces a good baseline with one that says nothing.
+  Fix the cause, or remove a metric that cannot work. `save_baseline()` in Python is unchanged.
 
 ### Fixed
 

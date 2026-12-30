@@ -73,7 +73,10 @@ def comparable(baseline: Run, candidate: Run) -> tuple[Run, Run]:
 
 
 def save_baseline(run: Run, path: str | Path = DEFAULT_BASELINE) -> Path:
-    """Write scores, input hashes and the lock of a finished run; no inputs, outputs or reasons."""
+    """Write scores, input hashes and the lock of a finished run; no inputs, outputs or reasons.
+
+    It does not check whether the scores are valid: the caller decides.
+    """
     path = Path(path)
     if not run.complete:
         raise ValueError(f"run {run.id} is unfinished and cannot be a baseline")

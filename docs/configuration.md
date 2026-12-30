@@ -383,3 +383,6 @@ type; their content is not embedded. In Python: `to_html(run, ...)` and `save_ht
 | 1 | Proven regression, critical violation or minimum pass rate missed. |
 | 2 | Usage or configuration error. |
 | 3 | No answer: the run stopped unfinished (cost limit or interrupt), over 10% of the scores are invalid, or nothing could be compared. |
+
+`run --save-baseline` writes nothing, and leaves an older file as it is, when a metric could not be
+measured or the run is worse than `--compare-to`.

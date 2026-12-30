@@ -36,8 +36,9 @@ src/judgeleague/cli_check.py — judgeleague rejudge and check: score a stored r
 src/judgeleague/cli_serve.py — judgeleague serve: browse the stored runs in a browser, on this machine only.
   L135-166 def make_server(config: Path, port: int) -> ThreadingHTTPServer
   L169-188 def serve(config: ConfigOption = Path(CONFIG), port: Annotated[int, typer.Option(min=0, max=65535, help="Port on this machine.")] = 8765, open_it: Annotated[bool, typer.Option("--open/--no-open", help="Open in the browser.")] = True) -> None
-src/judgeleague/cli_synth.py — judgeleague synth: a synthetic test set from documents.
-  L17-88 def synth(documents: Annotated[list[Path], typer.Argument(help=".txt or .md files.")], provider: Annotated[ str, typer.Option(help="Writer model: kind:model, or a name under providers in --config."), ], n: Annotated[int, typer.Option("--n", min=1, help="Test cases wanted.")] = 20, lang: Annotated[str, typer.Option(help="Language of the questions: en or tr.")] = "en", out: Annotated[ Path, typer.Option(help="New .jsonl, .csv or .yaml file; never overwritten.") ] = Path("testset.jsonl"), seed: Annotated[int, typer.Option(help="Another seed draws other passages.")] = 0, chunk_size: Annotated[int, typer.Option(min=100, help="Characters per passage.")] = 1500, no_verify: Annotated[ bool, typer.Option("--no-verify", help="Do not have each question answered again.") ] = False, max_cost: Annotated[float | None, typer.Option(help="Stop at this cost in USD.")] = None, config: Annotated[ Path, typer.Option("--config", help="File whose providers --provider may name.") ] = Path(CONFIG)) -> None
+src/judgeleague/cli_synth.py — judgeleague synth and questions: test data that a model writes once, for a person to read.
+  L45-98 def synth(documents: Annotated[list[Path], typer.Argument(help=".txt or .md files.")], provider: _ProviderOption, n: Annotated[int, typer.Option("--n", min=1, help="Test cases wanted.")] = 20, lang: Annotated[str, typer.Option(help="Language of the questions; en is built in.")] = "en", out: Annotated[ Path, typer.Option(help="New .jsonl, .csv or .yaml file; never overwritten.") ] = Path("testset.jsonl"), seed: Annotated[int, typer.Option(help="Another seed draws other passages.")] = 0, chunk_size: Annotated[int, typer.Option(min=100, help="Characters per passage.")] = 1500, no_verify: Annotated[ bool, typer.Option("--no-verify", help="Do not have each question answered again.") ] = False, max_cost: _CostOption = None, config: _ConfigOption = Path(CONFIG)) -> None
+  L101-156 def questions(dataset: Annotated[Path, typer.Argument(help="Test cases: .jsonl, .csv or .yaml.")], provider: _ProviderOption, out: Annotated[Path, typer.Option(help="New .jsonl file; never overwritten.")], max_questions: Annotated[int, typer.Option(min=1, max=30, help="Most per test case.")] = 6, lang: Annotated[str, typer.Option(help="Language of the questions; en is built in.")] = "en", max_cost: _CostOption = None, config: _ConfigOption = Path(CONFIG)) -> None
 src/judgeleague/cli_tools.py — judgeleague plan and judgeleague clean.
   L16-79 def plan(detect: Annotated[ float | None, typer.Option(help="Difference between two runs to detect, e.g. 0.1.") ] = None, margin: Annotated[ float | None, typer.Option(help="Half width of one mean's interval, e.g. 0.05.") ] = None, sd: Annotated[ float | None, typer.Option(help="Spread: of per-case differences (--detect) or scores (--margin)."), ] = None, ref: Annotated[ str | None, typer.Option("--run", metavar="REF", help="Use the spread of this run.") ] = None, config: ConfigOption = Path(CONFIG)) -> None
   L103-168 def clean(yes: Annotated[bool, typer.Option("--yes", help="Do not ask.")] = False, cache_only: Annotated[bool, typer.Option("--cache-only", help="Keep the runs.")] = False, keep: Annotated[ int | None, typer.Option(min=0, help="Delete runs except the N newest; keep the cache.") ] = None, config: ConfigOption = Path(CONFIG)) -> None
@@ -205,8 +206,9 @@ src/judgeleague/metrics/judge.py — Ask a judge model for a verdict: prompt fil
 src/judgeleague/metrics/judge_input.py — The material a judge sees: blocks of untrusted data with a delimiter it cannot forge.
   L22-23 class JudgeError(Exception)
   L31-37 def step_blocks(steps: Sequence[Step]) -> list[Block]
-  L40-77 def case_blocks(case: TestCase, sample: Sample, *, steps: bool = False, answers: Sequence[str] | None = None, output: bool = True) -> list[Block]
-  L80-100 def render_blocks(blocks: Sequence[Block], reminder: str) -> tuple[str, str | list]
+  L40-54 def input_blocks(case: TestCase) -> list[Block]
+  L57-82 def case_blocks(case: TestCase, sample: Sample, *, steps: bool = False, answers: Sequence[str] | None = None, output: bool = True) -> list[Block]
+  L85-105 def render_blocks(blocks: Sequence[Block], reminder: str) -> tuple[str, str | list]
 src/judgeleague/metrics/media.py — Checks on generated images and recordings without a model: pixel size, loudness and length.
   L125-176 class ImageSize(BaseMetric)
   L257-328 class AudioQuality(BaseMetric)
@@ -234,8 +236,11 @@ src/judgeleague/metrics/safety.py — Safety judge metrics: toxicity.
   L9-23 class Toxicity(JudgeMetric)
 src/judgeleague/metrics/similarity.py — Edit similarity, word and character accuracy against the expected answer, without a model.
   L41-73 class Similarity(ExactMatch)
-  L112-124 class WordAccuracy(_ErrorRate)
-  L127-140 class CharacterAccuracy(_ErrorRate)
+  L115-127 class WordAccuracy(_ErrorRate)
+  L130-143 class CharacterAccuracy(_ErrorRate)
+src/judgeleague/metrics/speech.py — Does a generated recording say the expected words? The judge transcribes, code compares.
+  L23-78 class SpeechAccuracy(JudgeMetric)
+    L53-60 def blocker(self, case: TestCase) -> str | None
 src/judgeleague/pipeline.py — evaluate(): app, metrics, store and eval.lock put together.
   L50-65 def estimate(dataset: Dataset, metrics: Iterable[Metric], repeats: int = 1) -> dict[str, int]
   L105-146 async def aevaluate(dataset: Dataset, app: App, metrics: Iterable[Metric], *, repeats: int = 1, name: str | None = None, concurrency: int = 8, timeout: float | None = None, store: str | Path | Store | None = _STORE, lock: str | Path | None = "eval.lock", update_lock: bool = False, resume: str | None = None, max_cost_usd: float | None = None, on_progress: Progress | None = None, canary: bool = False) -> Run
@@ -327,11 +332,18 @@ src/judgeleague/synth/__init__.py — Synthetic test sets written by a model fro
 src/judgeleague/synth/documents.py — Read .txt and .md documents, cut them into passages and draw passages evenly.
   L50-74 def passages(text: str, size: int) -> list[str]
   L77-107 def draw(documents: Sequence[str | Path], n: int, *, seed: int = 0, chunk_size: int = 1500) -> list[tuple[str, str]]
+src/judgeleague/synth/questions.py — draft_questions(): questions for the requirements metric, written once by a model.
+  L21-32 class Draft
+  L35-48 def has_questions(case: TestCase) -> bool
+  L51-52 def unseen_note(ids: Sequence[str]) -> str
+  L87-137 async def draft(cases: Sequence[TestCase], provider: "Provider", *, lang: str = "en", max_questions: int = MAX_QUESTIONS, max_cost_usd: float | None = None) -> Draft
+  L140-154 def summary(result: Draft) -> str
+  L157-189 def draft_questions(cases: Sequence[TestCase], provider: "Provider | str", *, lang: str = "en", max_questions: int = MAX_QUESTIONS, max_cost_usd: float | None = None) -> list[TestCase]
 src/judgeleague/synth/testset.py — generate_testset(): questions with answers and supporting quotes, written by a model.
-  L37-46 def load_synth_prompt(lang: str) -> dict
-  L86-153 async def generate(drawn: Sequence[tuple[str, str]], provider: "Provider", *, lang: str = "en", verify: bool = True, max_cost_usd: float | None = None) -> tuple[list[TestCase], Counter, float | None]
-  L156-165 def summary(cases: int, wanted: int, dropped: Counter, stopped: float | None) -> str | None
-  L168-204 def generate_testset(documents: Sequence[str | Path], provider: "Provider | str", *, n: int = 20, lang: str = "en", seed: int = 0, chunk_size: int = 1500, verify: bool = True, max_cost_usd: float | None = None) -> list[TestCase]
+  L38-47 def load_synth_prompt(lang: str, name: str = "generate") -> dict
+  L121-181 async def generate(drawn: Sequence[tuple[str, str]], provider: "Provider", *, lang: str = "en", verify: bool = True, max_cost_usd: float | None = None) -> tuple[list[TestCase], Counter, float | None]
+  L184-193 def summary(cases: int, wanted: int, dropped: Counter, stopped: float | None) -> str | None
+  L196-221 def generate_testset(documents: Sequence[str | Path], provider: "Provider | str", *, n: int = 20, lang: str = "en", seed: int = 0, chunk_size: int = 1500, verify: bool = True, max_cost_usd: float | None = None) -> list[TestCase]
 src/judgeleague/trust/__init__.py — Trust layer: how far a score can be believed.
 src/judgeleague/trust/agreement.py — Agreement of a judge with human labels: kappa with an interval, TPR and TNR.
   L20-34 class Agreement
@@ -346,18 +358,18 @@ src/judgeleague/trust/calibration.py — calibrate(): pick a judge on one half o
   L115-202 async def acalibrate(run: Run, labels: Mapping[str, int], judges: Mapping[str, Metric], *, pass_threshold: float | Mapping[str, float] | None = None, seed: int = 0, concurrency: int = 8, max_cost_usd: float | None = None, alpha: float = 0.05) -> CalibrationReport
   L266-282 def calibrate(run: Run, labels: Mapping[str, int], judges: Mapping[str, Metric], **options: Any) -> CalibrationReport
 src/judgeleague/trust/collect.py — Scores of a run arranged by metric and case, and per-case pass rates.
-  L23-35 class ScoredSample
-    L31-35 def value(self) -> float | None
-  L38-62 class ScoredCase
-    L49-52 def slots(self) -> list[float | None]
-    L54-57 def values(self) -> list[float]
-    L59-62 def filled(self, value: float) -> list[float]
-  L65-97 def collect_scores(run: Run) -> dict[str, dict[str, ScoredCase]]
-  L100-107 def kinds_of(*runs: Run | None) -> dict[str, str]
-  L110-116 def check_threshold(pass_threshold: float | Mapping[str, float] | None) -> None
-  L119-134 def thresholds_for(names: Iterable[str], pass_threshold: float | Mapping[str, float] | None, kinds: Mapping[str, str]) -> dict[str, float]
-  L137-140 def check_names(given: Iterable[str], known: Iterable[str], what: str) -> None
-  L143-178 def pass_rates(run: Run, *, min_pass_rate: float | Mapping[str, float] = 1.0, pass_threshold: float | Mapping[str, float] | None = None) -> list[PassRate]
+  L24-36 class ScoredSample
+    L32-36 def value(self) -> float | None
+  L39-63 class ScoredCase
+    L50-53 def slots(self) -> list[float | None]
+    L55-58 def values(self) -> list[float]
+    L60-63 def filled(self, value: float) -> list[float]
+  L66-98 def collect_scores(run: Run) -> dict[str, dict[str, ScoredCase]]
+  L101-108 def kinds_of(*runs: Run | None) -> dict[str, str]
+  L111-117 def check_threshold(pass_threshold: float | Mapping[str, float] | None) -> None
+  L120-135 def thresholds_for(names: Iterable[str], pass_threshold: float | Mapping[str, float] | None, kinds: Mapping[str, str]) -> dict[str, float]
+  L138-141 def check_names(given: Iterable[str], known: Iterable[str], what: str) -> None
+  L144-179 def pass_rates(run: Run, *, min_pass_rate: float | Mapping[str, float] = 1.0, pass_threshold: float | Mapping[str, float] | None = None) -> list[PassRate]
 src/judgeleague/trust/correction.py — Correct a judge's mean score with human labels on a random subset of the cases.
   L25-37 class Correction
   L40-98 def corrected_bounds(judge_all: np.ndarray, judge: np.ndarray, human: np.ndarray, alpha: float = 0.05, tune: bool = True, codes_all: np.ndarray | None = None, codes: np.ndarray | None = None)
@@ -397,7 +409,7 @@ src/judgeleague/trust/perturb.py — Test a metric: damage outputs it scored as 
 src/judgeleague/trust/perturb_data.py — What the metric test expects of each metric kind, and the words it damages outputs with.
 src/judgeleague/trust/perturbations.py — Deterministic damage to a good output, and which metric kinds it must lower.
   L29-35 class Original
-  L344-348 def damage(name: str, item: Original, others: Sequence[Original], index: int, metric: Any) -> Sample | None
+  L345-349 def damage(name: str, item: Original, others: Sequence[Original], index: int, metric: Any) -> Sample | None
 src/judgeleague/trust/power.py — Sample size planner: how many cases for a target interval width or difference.
   L30-52 def n_for_half_width(half_width: float, mean: float = 0.5, std: float | None = None, ties: float = 0.0, alpha: float = 0.05) -> int
   L66-81 def mcnemar_power(n: int, mde: float, discordance: float, alpha: float = 0.05) -> float

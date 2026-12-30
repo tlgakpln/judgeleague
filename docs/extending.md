@@ -154,10 +154,11 @@ runtime plugin.
    (`reasoning`, `verdict`, `score`) as they are.
 3. The folder holds: `judge.yaml`, `answer_relevance.yaml`, `audio_faithfulness.yaml`,
    `context_precision.yaml`, `context_recall.yaml`, `correctness.yaml`, `faithfulness.yaml`,
-   `image_faithfulness.yaml`, `image_text.yaml`, `requirements.yaml`, `rubric.yaml`,
+   `image_faithfulness.yaml`, `image_text.yaml`, `requirements.yaml`, `rubric.yaml`, `speech_accuracy.yaml`,
    `task_completion.yaml`, `toxicity.yaml`, `step_relevance.yaml`, `knowledge_retention.yaml`.
 4. `lang: <code>` then works for every judge metric.
-5. For test set generation, add `src/judgeleague/synth/prompts/<code>/` too.
+5. For test set generation and `questions`, add `src/judgeleague/synth/prompts/<code>/`
+   (`generate.yaml`, `questions.yaml`) too.
 6. Say that it is not validated until a person has labelled outputs in that language and
    `judgeleague calibrate` shows how well the judge agrees.
 

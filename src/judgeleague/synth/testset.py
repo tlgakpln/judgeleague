@@ -4,11 +4,11 @@ import hashlib
 import re
 import warnings
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Awaitable, Callable, Sequence
 from importlib.resources import files
 from pathlib import Path
 from string import Template
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, TypeVar, cast
 
 from judgeleague.core.dataset import _content_id
 from judgeleague.core.types import Message, Sample, TestCase
@@ -22,6 +22,7 @@ from judgeleague.synth.documents import draw
 if TYPE_CHECKING:
     from judgeleague.providers.base import Provider
 
+T = TypeVar("T")
 DUPLICATE_OVERLAP = 0.8  # shared words / all words of two questions (Jaccard)
 # Wording that only makes sense with the document at hand, in English.
 _NEEDS_DOCUMENT = re.compile(
@@ -34,15 +35,15 @@ _NEEDS_DOCUMENT = re.compile(
 )
 
 
-def load_synth_prompt(lang: str) -> dict:
-    """The generation prompts of a language and a sha256 of their file."""
+def load_synth_prompt(lang: str, name: str = "generate") -> dict:
+    """The prompts of a file in a language and a sha256 of that file."""
     import yaml
 
     root = files("judgeleague.synth") / "prompts"
     languages = sorted(path.name for path in root.iterdir() if path.is_dir())
     if lang not in languages:
         raise ValueError(f"unknown prompt language {lang!r}; available: {', '.join(languages)}")
-    text = (root / lang / "generate.yaml").read_text("utf-8")
+    text = (root / lang / f"{name}.yaml").read_text("utf-8")
     return {**yaml.safe_load(text), "sha256": hashlib.sha256(text.encode()).hexdigest()}
 
 
@@ -55,11 +56,45 @@ def _strings(*keys: str):
     return check
 
 
-async def _ask(provider, prompt: dict, task: str, blocks: list, keys: Sequence[str]) -> dict:
+async def _ask(
+    provider, prompt: dict, task: str, blocks: list, check: Callable, **values: object
+) -> dict:
     code, content = render_blocks(blocks, prompt["reminder"])
-    system = Template(prompt[task]).substitute(code=code).strip()
+    system = Template(prompt[task]).substitute(values, code=code).strip()
     messages = [Message(role="system", content=system), Message(role="user", content=content)]
-    return await ask_judge(provider, messages, _strings(*keys), prompt["repair"])
+    return await ask_judge(provider, messages, check, prompt["repair"])
+
+
+def _check_limit(provider, max_cost_usd: float | None) -> None:
+    """Refuse a cost limit that could not be kept, before any call."""
+    if max_cost_usd is None:
+        return
+    if max_cost_usd <= 0:
+        raise ValueError("max_cost_usd must be above 0")
+    if getattr(provider, "_price", ()) is None:
+        raise ValueError(
+            f"max_cost_usd needs a price for {provider.id}; set price to [input, output] "
+            "in USD per million tokens, or [0, 0] for a local model"
+        )
+
+
+def _with_provider(provider: "Provider | str", work: Callable[["Provider"], Awaitable[T]]) -> T:
+    """Run work with a provider; one made here from "kind:model" text is closed again."""
+    built = isinstance(provider, str)
+    if built:
+        from judgeleague.providers.factory import create_provider
+
+        provider = create_provider(cast(str, provider))
+    model = cast("Provider", provider)  # text has been turned into one above
+
+    async def run():
+        try:
+            return await work(model)
+        finally:
+            if built:
+                await model.aclose()
+
+    return run_sync(run)
 
 
 def _words(question: str) -> set[str]:
@@ -94,14 +129,7 @@ async def generate(
     """(cases, dropped by reason, cost at which it stopped early or None) for drawn passages."""
     prompt = load_synth_prompt(lang)
     judge = Correctness(provider, lang=lang) if verify else None
-    if max_cost_usd is not None:
-        if max_cost_usd <= 0:
-            raise ValueError("max_cost_usd must be above 0")
-        if getattr(provider, "_price", ()) is None:
-            raise ValueError(
-                f"max_cost_usd needs a price for {provider.id}; set price to [input, output] "
-                "in USD per million tokens, or [0, 0] for a local model"
-            )
+    _check_limit(provider, max_cost_usd)
     cases: list[TestCase] = []
     dropped: Counter = Counter()
     seen: list[set[str]] = []
@@ -112,8 +140,8 @@ async def generate(
                 return cases, dropped, spent
             blocks = [("passage", passage)]
             try:
-                keys = ("question", "answer", "quote")
-                found = await _ask(provider, prompt, "write", blocks, keys)
+                check = _strings("question", "answer", "quote")
+                found = await _ask(provider, prompt, "write", blocks, check)
             except JudgeError:
                 dropped["unusable reply"] += 1
                 continue
@@ -138,7 +166,7 @@ async def generate(
             if judge:
                 try:
                     question = [*blocks, ("question", found["question"])]
-                    second = await _ask(provider, prompt, "answer", question, ("answer",))
+                    second = await _ask(provider, prompt, "answer", question, _strings("answer"))
                 except JudgeError:
                     dropped["could not be verified"] += 1
                     continue
@@ -184,21 +212,10 @@ def generate_testset(
     The documents are sent to the provider.
     """
     drawn = draw(documents, n, seed=seed, chunk_size=chunk_size)
-    built = isinstance(provider, str)
-    if built:
-        from judgeleague.providers.factory import create_provider
-
-        provider = create_provider(cast(str, provider))
-    model = cast("Provider", provider)  # text has been turned into one above
-
-    async def run():
-        try:
-            return await generate(drawn, model, lang=lang, verify=verify, max_cost_usd=max_cost_usd)
-        finally:
-            if built:
-                await model.aclose()
-
-    cases, dropped, stopped = run_sync(run)
+    cases, dropped, stopped = _with_provider(
+        provider,
+        lambda model: generate(drawn, model, lang=lang, verify=verify, max_cost_usd=max_cost_usd),
+    )
     if text := summary(len(cases), n, dropped, stopped):
         warnings.warn(text, stacklevel=2)
     return cases

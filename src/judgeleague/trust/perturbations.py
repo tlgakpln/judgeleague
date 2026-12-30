@@ -178,9 +178,10 @@ def _wrong_for(item: Original, other: Original, metric: Any) -> bool:
         else:
             made = [x.sample.output.split() for x in (item, other)]
         return asked[0] != asked[1] and bool(made[1]) and made[0] != made[1]
-    if _kind(metric) == "image_text":  # the drawing is judged, so the output may be empty
+    if _kind(metric) in ("image_text", "speech_accuracy"):  # the file is judged, not the text
+        # Only letters and digits: "it's nine" and "its nine" are the same words.
         mine, theirs = (
-            ["".join(_fold(a).split()) for a in _answers(x.case)] for x in (item, other)
+            ["".join(re.findall(r"\w", _fold(a))) for a in _answers(x.case)] for x in (item, other)
         )
         # Extra text costs nothing, so neither expected text may hold the other.
         held = any(a in b or b in a for a in mine for b in theirs)

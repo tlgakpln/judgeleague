@@ -17,6 +17,7 @@ _KIND_THRESHOLDS = {
     "image_faithfulness": 1.0,
     "audio_faithfulness": 1.0,
     "image_text": 1.0,
+    "speech_accuracy": 1.0,  # a lost "not" is one word of many
 }
 
 

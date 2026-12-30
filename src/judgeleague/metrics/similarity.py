@@ -88,11 +88,11 @@ class _ErrorRate(BaseMetric):
     def _split(self, text: str) -> list[str]:
         raise NotImplementedError
 
-    async def _evaluate(self, case: TestCase, sample: Sample, repeat: int) -> MetricResult:
+    def _compare(self, case: TestCase, text: str) -> MetricResult:
         answers = [units for answer in _answers(case) if (units := self._split(answer))]
         if not answers:
             return invalid(f"the test case has no expected {self._unit}s")
-        output = self._split(sample.output)
+        output = self._split(text)
         if max(map(len, [output, *answers])) > _MAX_UNITS:
             return invalid(f"a text is longer than {_MAX_UNITS} {self._unit}s")
         codes: dict[str, str] = {}  # one character per unit, so that _distance counts units
@@ -107,6 +107,9 @@ class _ErrorRate(BaseMetric):
         )
         reason = f"{errors} {self._unit} error(s), {self._rate} {rate:.2f}" if errors else None
         return MetricResult(value=max(0.0, 1 - rate), raw=rate, unit=self._rate, reason=reason)
+
+    async def _evaluate(self, case: TestCase, sample: Sample, repeat: int) -> MetricResult:
+        return self._compare(case, sample.output)
 
 
 @register("word_accuracy")

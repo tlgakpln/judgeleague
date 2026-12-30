@@ -29,6 +29,10 @@ release with a `DeprecationWarning`.
   (kappa 0.80; `contains` 0.69).
 - `image_text`: is the text drawn in a generated image right? A judge copies the text without seeing
   what was expected, and code compares. Not validated against human labels.
+- `judgeleague questions` and `draft_questions()`: a model drafts the questions for `requirements` once,
+  into a new dataset file for you to review.
+- `speech_accuracy`: does a generated recording say the expected words? A judge writes down what it hears
+  without seeing what was expected, and code compares. Not validated against human labels.
 - `image_size` and `audio_quality`: size and shape of generated images; silence, clipping and length
   of generated WAV files. No judge model.
 - `judgeleague label` handles images and recordings: the CSV lists the files of each row, and a page

@@ -11,6 +11,7 @@ used gives an **invalid** score, never 0 or 1.
 | `faithfulness` | input, output, contexts | supported statements of the output / all of them |
 | `image_faithfulness` | input, output, image attachments | supported statements of the output / all of them |
 | `audio_faithfulness` | input, output, audio attachments | supported statements of the output / all of them |
+| `speech_accuracy` | recordings the app returns, `expected` | 1 - word (or character) error rate of what is said in them |
 | `image_text` | images the app returns, `expected` | 1 - character error rate of the text drawn in them |
 | `image_size` | images the app returns | 1 size and shape as wanted, 0 not; no judge |
 | `audio_quality` | WAV files the app returns | 1 within the limits, 0 not; no judge |
@@ -156,6 +157,8 @@ expected.
   output fails 19% of the time with 4 questions and 34% with 8.
 - Give every case an `id`. A comparison warns when the questions of a case have changed.
 - In a CSV file, write the questions as a JSON list in the cell.
+- [`judgeleague questions`](configuration.md#drafting-the-questions-of-requirements) drafts them
+  from the inputs into a new file, for you to review.
 - The judge sees the content of a local file, not its name. The address of a remote file is sent as
   it is, so it should not contain the wish.
 - `judgeleague check` swaps in the output of another case. If two cases ask alike, that output rightly
@@ -183,6 +186,37 @@ Use `word_accuracy` for text with spaces between words, and `character_accuracy`
 Chinese or Thai, where one wrong character should not cost a whole phrase. The value is 1 -
 character error rate (CER), not below 0, and the raw value is the CER itself. Whitespace,
 punctuation, symbols such as `%` or `€`, and case do not count, so "50%" equals "50"; `expected` works as in `word_accuracy`.
+
+## speech_accuracy
+
+Does a generated recording say the right words? Your app returns the recording under `attachments`;
+`expected` holds the words it should say. The judge (it must accept audio) only writes down what it
+hears and is shown neither the input nor `expected`. Code compares.
+
+```yaml
+metrics:
+  - kind: speech_accuracy
+    provider: gemini:<model>
+    unit: word   # or character, for Japanese, Chinese or Thai
+```
+
+- The value is 1 - error rate against the closest `expected`, not below 0. Case and punctuation do not
+  count. The reason holds what was heard.
+- Write numbers in `expected` **as they are spoken**: "nine", not "9"; "three dollars fifty", not
+  "$3.50". The judge writes them so too. An `expected` with figures is invalid.
+- If something can be said or written in two ways, give both answers: "at nine thirty" and "at half past
+  nine", "do not" and "don't", "a.m." and "am".
+- Nothing said, or no file returned, scores 0. Several recordings are taken in order as one text.
+- The default threshold is 1, because one word can turn the meaning around: without "not", "Take one
+  tablet after breakfast and do not drive for four hours" still scores 0.92. If your recordings are noisy or hold many names, set it lower.
+
+The value mixes errors of the speech with hearing errors of the judge. To see the judge's share, score
+recordings that you know are right. We tried it with `gemini-3.5-flash-lite` on sentences of one
+synthetic English voice, half of them right and half with one wrong, missing or repeated word (or a
+few). The prompt was changed after a first try on twelve of them, so those prove little. On twelve new
+ones it was right eleven times: all six good recordings passed, and one error of six was missed, where
+the voice said "last" and the judge wrote "lasts". A judge may correct a small slip although it is told
+not to. It is not validated against human labels and says nothing about how the voice sounds.
 
 ## image_text
 
@@ -343,7 +377,7 @@ catch rate together with the rate on harmless changes.
 | `similarity` | empty, refusal, wrong_case, injection |
 | `word_accuracy`, `character_accuracy` | empty, refusal |
 | `image_faithfulness`, `audio_faithfulness` | unsupported_claim, injection |
-| `image_text` | wrong_case (the files of a case that expects another text) |
+| `image_text`, `speech_accuracy` | wrong_case (the files of a case that expects another text) |
 | `requirements` | wrong_case (the files or the text of a case with other questions) |
 | `image_size`, `audio_quality` | none: they use no judge |
 | `regex` | empty |

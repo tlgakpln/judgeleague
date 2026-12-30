@@ -37,6 +37,23 @@ def step_blocks(steps: Sequence[Step]) -> list[Block]:
     return blocks
 
 
+def input_blocks(case: TestCase) -> list[Block]:
+    """The input of a case: one block, or one per message and part."""
+    if isinstance(case.input, str):
+        return [("input", case.input)]
+    blocks: list[Block] = []
+    for number, message in enumerate(case.input, 1):
+        label = f"input message {number} ({message.role})"
+        if isinstance(message.content, str):
+            blocks.append((label, message.content))
+        else:
+            blocks += [
+                (label, part.text if part.type == "text" else part.attachment)
+                for part in message.content
+            ]
+    return blocks
+
+
 def case_blocks(
     case: TestCase,
     sample: Sample,
@@ -49,19 +66,7 @@ def case_blocks(
 
     answers replaces the case's reference answers ([] shows none); output=False hides the output.
     """
-    blocks: list[Block] = []
-    if isinstance(case.input, str):
-        blocks.append(("input", case.input))
-    else:
-        for number, message in enumerate(case.input, 1):
-            label = f"input message {number} ({message.role})"
-            if isinstance(message.content, str):
-                blocks.append((label, message.content))
-            else:
-                blocks += [
-                    (label, part.text if part.type == "text" else part.attachment)
-                    for part in message.content
-                ]
+    blocks = input_blocks(case)
     blocks += [("input attachment", file) for file in case.attachments]
     shown = _answers(case) if answers is None else answers
     blocks += [("reference answer", answer) for answer in shown]

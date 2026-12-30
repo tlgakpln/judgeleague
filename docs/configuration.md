@@ -107,7 +107,7 @@ A metric is a kind name (`- exact`) or a mapping. Common keys:
 | `name` | Name in reports; default is the kind. |
 | `provider` | Judge model, for judge metrics. |
 | `critical` | One violation fails the run. It is reported separately, never averaged away. |
-| `threshold` | Score needed to pass, 0 to 1. Default 0.5; 1 for `faithfulness`, `image_faithfulness`, `audio_faithfulness`, `image_text` and `requirements` ([why](metrics.md#faithfulness)). It follows the `kind`, not the `name`. |
+| `threshold` | Score needed to pass, 0 to 1. Default 0.5; 1 for `faithfulness`, `image_faithfulness`, `audio_faithfulness`, `image_text`, `speech_accuracy` and `requirements` ([why](metrics.md#faithfulness)). It follows the `kind`, not the `name`. |
 | `min_pass_rate` | Share of repeats each case must pass, 0 to 1. |
 
 There are no metric weights and no combined score, on purpose.
@@ -122,6 +122,7 @@ There are no metric weights and no combined score, on purpose.
 | `word_accuracy` | none (1 - word error rate, for transcripts) | no |
 | `requirements` | `source` (`files` or `text`, required), `lang`, `judge_params`; reads the column `questions` | yes |
 | `character_accuracy` | none (1 - character error rate, for Japanese, Chinese or Thai) | no |
+| `speech_accuracy` | `unit` (`word` or `character`), `lang`, `judge_params` (words spoken in a generated recording, against `expected`) | yes |
 | `image_text` | `lang`, `judge_params` (text drawn in a generated image, against `expected`) | yes |
 | `image_size` | `min_width`, `min_height`, `aspect_ratio` (quoted, such as `"16:9"`), `tolerance`; at least one of the first three | no |
 | `audio_quality` | `max_silence`, `max_clipping`, `min_duration`, `max_duration`, `silence_db`; at least one limit (PCM WAV) | no |
@@ -209,6 +210,42 @@ Before you use a set:
 
 In Python: `generate_testset(["handbook.md"], "ollama:gemma4:e4b", n=20)`; then
 `save_dataset(cases, "testset.jsonl")`.
+
+### Drafting the questions of `requirements`
+
+```console
+$ judgeleague questions prompts.jsonl --provider gemini:<model> --out dataset.jsonl
+```
+
+A model reads the `input` of each test case (not its attachments or `expected`) and drafts the
+yes/no `questions` of the [`requirements`](metrics.md#requirements) metric into a new file. Read
+and correct them before you use it. An evaluation never writes questions itself: two versions of
+your app must sit the same exam.
+
+The `attachments` of a case are not sent. For an input such as "edit this picture" the model
+writes without seeing the picture: the command names those cases before the calls, and their
+drafts need a closer look.
+
+| Option | Meaning |
+|---|---|
+| `--provider`, `--config`, `--lang`, `--max-cost` | As for `synth`. |
+| `--out` | New `.jsonl` file; never overwritten. |
+| `--max-questions` | Most questions per test case (6, at most 30). |
+
+One call per case, plus one repair for an unusable reply. A case that has `questions` is kept
+without a call. A case with no usable reply is written without questions and named. At the cost
+limit the rest are written without questions and the exit code is 3; run the command again on
+that file, with a new `--out`, to draft only those. Every case gets an `id`, its other fields are
+kept, and the questions are written under `metadata`.
+
+A provider error (a rate limit, the network) also stops the drafting: the file is written with
+what there is, the error is named and the exit code is 3. If the very first call fails and no
+case had questions, no file is written and the exit code is 2. `questions` that are absent,
+blank or `[]` count as none and are drafted. Anything else that `requirements` cannot read stops
+the command before the first call, naming the case, so that nobody's work is overwritten.
+
+In Python: `draft_questions(load_dataset("prompts.jsonl"), "gemini:<model>")`, then
+`save_dataset(cases, "dataset.jsonl")`.
 
 ## Audit: results of any tool
 

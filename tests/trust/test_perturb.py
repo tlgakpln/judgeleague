@@ -29,6 +29,7 @@ ROWS = [
     ("Nearest pickup city?", "Berlin", "Collect parcels at our Berlin counter."),
 ]
 GOOD = {q: o for q, _, o in ROWS}
+SPOKEN = [(q, q, o) for q, _, o in ROWS]  # words without figures
 LITERAL = [(q, e, e) for q, e, _ in ROWS]  # for metrics that want the expected text itself
 
 
@@ -66,6 +67,8 @@ class Oracle:
                 if k.startswith("step ")
             ]
             return {"steps": useful}
+        if '"transcript"' in system:  # the fake recording q<i>.wav says the same
+            return {"transcript": ROWS[int(blocks["drawn"][1:].removesuffix(".wav"))][0]}
         if '"texts"' in system:  # the fake picture q<i>.png shows the expected text of row i
             return {"texts": [ROWS[int(blocks["drawn"][1:].removesuffix(".png"))][1]]}
         if '"statements"' in system:
@@ -93,7 +96,7 @@ class Oracle:
         content = messages[-1].content
         drawn = ""
         if not isinstance(content, str):
-            drawn = "".join(p.attachment.uri for p in content if p.type == "image")
+            drawn = "".join(p.attachment.uri for p in content if p.type != "text")
             content = "\n".join(part.text for part in content if part.type == "text")
         data = str(content)
         self.calls.append(data)
@@ -147,6 +150,9 @@ def make_run(metrics, rows=ROWS, **sample):
         if any(m.kind == "image_text" for m in metrics):
             drawing = jl.Attachment(kind="image", uri=f"{case.id}.png", mime="image/png")
             answer["attachments"] = [drawing]
+        if any(m.kind == "speech_accuracy" for m in metrics):
+            spoken = jl.Attachment(kind="audio", uri=f"{case.id}.wav", mime="audio/wav")
+            answer["attachments"] = [spoken]
         return answer | sample
 
     return jl.evaluate(cases, app, metrics, store=None, lock=None)
@@ -170,6 +176,7 @@ BUILT_IN = [
     lambda judge: jl.ImageFaithfulness(judge),
     lambda judge: jl.AudioFaithfulness(judge),
     lambda judge: jl.ImageText(judge),
+    lambda judge: jl.SpeechAccuracy(judge),
     lambda judge: jl.ContextPrecision(judge),
     lambda judge: jl.ContextRecall(judge),
     lambda judge: jl.AnswerRelevance(judge),
@@ -186,7 +193,9 @@ BUILT_IN = [
 def test_every_built_in_metric_notices_the_damage(build):
     metric = build(Oracle())
     literal = metric.kind in ("exact", "similarity", "word_accuracy", "character_accuracy")
-    run, check = checked(metric, LITERAL if literal else ROWS)
+    run, check = checked(
+        metric, SPOKEN if metric.kind == "speech_accuracy" else LITERAL if literal else ROWS
+    )
     assert check.n == len(ROWS) and not check.assumed and check.measured
     by_name = {r.perturbation: r for r in check.results}
     lower, keep = EXPECTATIONS[metric.kind]

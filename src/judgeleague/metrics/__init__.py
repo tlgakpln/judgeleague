@@ -33,6 +33,7 @@ from judgeleague.metrics.requirements import Requirements
 from judgeleague.metrics.rubric import Correctness, Rubric
 from judgeleague.metrics.safety import Toxicity
 from judgeleague.metrics.similarity import CharacterAccuracy, Similarity, WordAccuracy
+from judgeleague.metrics.speech import SpeechAccuracy
 
 __all__ = [
     "AnswerRelevance",
@@ -57,6 +58,7 @@ __all__ = [
     "Requirements",
     "Rubric",
     "Similarity",
+    "SpeechAccuracy",
     "StepEfficiency",
     "StepRelevance",
     "TaskCompletion",

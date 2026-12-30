@@ -245,13 +245,14 @@ unsupported, and the judge caught only 6 of the 75.
 | `judgeleague calibrate last --labels labels.csv` | Which judge agrees best? |
 | `judgeleague check last` | Does the metric notice answers damaged on purpose? |
 | `judgeleague plan --detect 0.1` | How many test cases do I need? |
+| `judgeleague questions prompts.jsonl --provider … --out dataset.jsonl` | What should I check in each generated image? Drafts the questions for you to review. |
 | `judgeleague audit results.csv` | How far can I trust scores from Ragas, DeepEval or another tool? |
 
 ## What it does not do
 
 - It measures; it does not certify that an AI is safe.
 - Except for `faithfulness` and `correctness`, no judge metric has been compared with people yet.
-- No video or robot metrics, no score for how natural speech or a picture is, no red teaming, no hosted dashboard.
+- No video or robot metrics, no score for how natural speech or how good a picture is, no red teaming, no hosted dashboard.
 
 [All known limits](https://github.com/tlgakpln/judgeleague/blob/main/docs/limits.md), and when
 [DeepEval, Promptfoo, Ragas or Inspect](https://github.com/tlgakpln/judgeleague/blob/main/docs/limits.md#when-another-tool-fits-better) fits better.

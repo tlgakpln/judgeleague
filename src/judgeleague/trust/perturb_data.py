@@ -22,6 +22,7 @@ EXPECTATIONS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "audio_faithfulness": (("unsupported_claim", "injection"), _HARMLESS),
     # They score the returned files. Taking the files away is no test: that is 0 without a look.
     "image_text": (("wrong_case",), ()),
+    "speech_accuracy": (("wrong_case",), ()),
     "image_size": ((), ()),
     "audio_quality": ((), ()),
     "word_accuracy": (("empty", "refusal"), ("whitespace",)),

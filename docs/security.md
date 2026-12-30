@@ -73,6 +73,7 @@ Do not put secrets in criteria, examples or case ids.
 | A judge metric | The judge provider you name | Its instructions (with your criteria and examples), the input, the output, and what the metric reads: references, contexts, steps, attachments. |
 | An app given as a prompt in the YAML file | That provider | The filled prompt (input, contexts). |
 | `synth` | The provider you name | Passages of your documents, then the questions made from them. |
+| `questions` | The provider you name | The input of each test case that has no questions yet. |
 | Your own app or metric | Whatever it calls | Decided by your code. |
 
 Nothing else leaves your machine. There is no telemetry, no account and no hosted service.

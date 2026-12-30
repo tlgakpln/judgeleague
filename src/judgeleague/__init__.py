@@ -59,6 +59,7 @@ if TYPE_CHECKING:  # for type checkers; at run time __getattr__ loads a name on 
         Requirements,
         Rubric,
         Similarity,
+        SpeechAccuracy,
         StepEfficiency,
         StepRelevance,
         TaskCompletion,
@@ -85,6 +86,7 @@ if TYPE_CHECKING:  # for type checkers; at run time __getattr__ loads a name on 
     from judgeleague.providers.openai_compat import OpenAICompatible
     from judgeleague.render import to_json, to_text
     from judgeleague.store import Store
+    from judgeleague.synth.questions import draft_questions
     from judgeleague.synth.testset import generate_testset
     from judgeleague.trust.calibration import calibrate
     from judgeleague.trust.collect import pass_rates
@@ -140,6 +142,7 @@ _MODULES = {
     "Sample": "core.types",
     "Score": "core.types",
     "Similarity": "metrics",
+    "SpeechAccuracy": "metrics",
     "Step": "core.types",
     "StepEfficiency": "metrics",
     "StepRelevance": "metrics",
@@ -157,6 +160,7 @@ _MODULES = {
     "create_metric": "metrics",
     "create_provider": "providers.factory",
     "current_repeat": "core.runner",
+    "draft_questions": "synth.questions",
     "estimate": "pipeline",
     "evaluate": "pipeline",
     "evaluate_grid": "pipeline",
@@ -228,6 +232,7 @@ __all__ = [
     "Sample",
     "Score",
     "Similarity",
+    "SpeechAccuracy",
     "Step",
     "StepEfficiency",
     "StepRelevance",
@@ -247,6 +252,7 @@ __all__ = [
     "create_metric",
     "create_provider",
     "current_repeat",
+    "draft_questions",
     "estimate",
     "evaluate",
     "evaluate_grid",

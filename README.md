@@ -102,13 +102,16 @@ A score goes from 0 (wrong) to 1 (right).
 |---|---|---|---|
 | Answers from documents | *"The shop pays return shipping."* The document says the customer pays. | `faithfulness` | **0** |
 | Looks at images | *"The chart has five bars."* It has three. | `image_faithfulness` | **0** |
+| Describes videos | *"The light turns green after 4 seconds."* It does. | `image_faithfulness` | 1 |
 | Listens to calls | *"The caller wants to cancel order 512."* The caller says exactly that. | `audio_faithfulness` | 1 |
 | Writes transcripts | One wrong word in four. | `word_accuracy` | 0.75 |
+| Makes images | Asked for two red apples. The picture shows two green ones. | `requirements` | 0.5 |
+| Makes speech | Should say *"Your order is on its way."* The recording says exactly that. | `speech_accuracy` | 1 |
 | Chats | Offers pad thai with peanuts. The guest had mentioned a peanut allergy. | `knowledge_retention` | **0** |
 | Acts as an agent | Cancels an order in four steps. Two of them had nothing to do with it. | `step_relevance` | 0.5 |
 
-More: exact, contains, regex, JSON Schema, tool calls, correctness, your own rubric, toxicity, and
-any Python function. [All metrics](https://github.com/tlgakpln/judgeleague/blob/main/docs/metrics.md) ·
+More: exact, contains, regex, JSON Schema, tool calls, correctness, your own rubric, toxicity, text
+in images, the size and length of images, sound and videos, and any Python function. [All metrics](https://github.com/tlgakpln/judgeleague/blob/main/docs/metrics.md) ·
 [text, image and sound examples to run](https://github.com/tlgakpln/judgeleague/tree/main/examples/multimodal)
 
 ## Use it on your app
@@ -167,7 +170,7 @@ def test_text(assert_eval):
         Faithfulness(JUDGE),  # nothing that the documents do not say
         Rubric("The answer does not promise a refund.", JUDGE, name="no_refund_promise"),
     ]
-    assert_eval("dataset.jsonl", answer, metrics, min_pass_rate=1, pass_threshold=1)
+    assert_eval("dataset.jsonl", answer, metrics, min_pass_rate=1)
 ```
 
 Now let the app invent something: *"You can return it within 30 days. **We also pay for return
@@ -197,7 +200,25 @@ def test_images(assert_eval):
         TestCase(id="count", input="How many bars are there?", attachments=[chart]),
     ]
     metrics = [ImageFaithfulness(JUDGE)]
-    assert_eval(cases, describe_image, metrics, min_pass_rate=1, pass_threshold=1)
+    assert_eval(cases, describe_image, metrics, min_pass_rate=1)
+```
+
+### Video
+
+The judge sees one picture for every second of the video, each with its time. Needs
+`pip install "judgeleague[video]"`.
+
+```python
+from judgeleague import ImageFaithfulness, TestCase, video_frames
+from my_app import describe_video  # your vision model: describe_video(case) returns a string
+
+JUDGE = "gemini:gemini-3.5-flash-lite"  # a model that can see
+
+
+def test_videos(assert_eval):
+    frames = video_frames("light.mp4", every=1.0)
+    cases = [TestCase(id="light", input="What does the traffic light do?", attachments=frames)]
+    assert_eval(cases, describe_video, [ImageFaithfulness(JUDGE)], min_pass_rate=1)
 ```
 
 ### Sound
@@ -213,10 +234,31 @@ def test_calls(assert_eval):
     call = Attachment.from_path("cancel.wav")
     cases = [TestCase(id="cancel", input="What does the caller want?", attachments=[call])]
     metrics = [AudioFaithfulness(JUDGE)]
-    assert_eval(cases, understand_call, metrics, min_pass_rate=1, pass_threshold=1)
+    assert_eval(cases, understand_call, metrics, min_pass_rate=1)
 ```
 
-`chart.png` and `cancel.wav` are in [examples/multimodal](https://github.com/tlgakpln/judgeleague/tree/main/examples/multimodal).
+### Images your app makes
+
+Write down what must be visible as yes/no questions. The judge answers each one from the picture:
+
+```python
+from judgeleague import ImageSize, Requirements, TestCase
+from my_app import draw  # your image model: draw(case) returns the picture as an attachment
+
+JUDGE = "gemini:gemini-3.5-flash-lite"  # a model that can see
+
+
+def test_drawings(assert_eval):
+    questions = ["Are there exactly three bars?", "Is the blue bar the tallest?"]
+    prompt = "A bar chart with three bars, the blue one the tallest"
+    cases = [TestCase(id="chart", input=prompt, metadata={"questions": questions})]
+    metrics = [Requirements(JUDGE, source="files"), ImageSize(min_width=300)]
+    assert_eval(cases, draw, metrics, min_pass_rate=1)
+```
+
+`draw` returns `{"output": "", "attachments": [Attachment.from_path("drawing.png")]}`.
+
+`chart.png`, `light.mp4` and `cancel.wav` are in [examples/multimodal](https://github.com/tlgakpln/judgeleague/tree/main/examples/multimodal).
 Add `baseline="judgeleague.baseline.json"` to also fail when the app got worse than before; create the
 file with `pytest --judgeleague-update-baseline`.
 
@@ -231,9 +273,9 @@ people. We checked one ourselves: `faithfulness` with `gemini-3.5-flash-lite`, o
 | Wrong answers it caught | 64 of 75 (85%) |
 | Good answers it flagged by mistake | 16 of 75 (21%) |
 
-So a failed answer is worth a look, not a final verdict. These numbers need `threshold: 1`: one
-unsupported statement fails the answer. With the default of 0.5, half of the statements may be
-unsupported, and the judge caught only 6 of the 75.
+So a failed answer is worth a look, not a final verdict. One
+unsupported statement fails the answer here, which is the default. If you set `threshold: 0.5`, half
+of the statements may be unsupported, and the judge caught only 6 of the 75.
 
 ## Useful commands
 

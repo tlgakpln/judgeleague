@@ -88,8 +88,13 @@ class Judge:
 
     async def complete(self, messages, *, repeat=0, **params):
         asked = str(messages)
-        bad = any(text in asked for text in ("return shipping", "five bars", "order 215"))
+        wrong = ("return shipping", "five bars", "order 215", "turns red")
+        bad = any(text in asked for text in wrong)
         reply = {"reasoning": "r", "statements": [{"text": "a", "supported": not bad}]}
+        if "exactly three bars" in asked:
+            shown = sum(p.type == "image" for m in messages[1:] for p in m.content)
+            answers = [{"index": n, "answer": "yes" if shown == 1 else "no"} for n in (1, 2)]
+            reply = {"reasoning": "r", "answers": answers}
         if "does not promise a refund" in asked:
             reply = {"reasoning": "r", "verdict": "pass"}
         text = json.dumps(reply)
@@ -104,20 +109,32 @@ def describe_image(case):
     return {"tallest": "The blue bar.", "count": "There are three bars."}[case.id]
 
 
+def describe_video(case):
+    return "It turns green after 4 seconds."
+
+
+def draw(case):
+    from judgeleague import Attachment
+
+    return {"output": "", "attachments": [Attachment.from_path("chart.png")]}
+
+
 def understand_call(case):
     return "The caller wants to cancel order 512."
 """
 
 
 def test_the_readme_pytest_examples_run(tmp_path):
+    pytest.importorskip("av")
     readme = (ROOT / "README.md").read_text("utf-8")
     blocks = re.findall(r"^```python\n(.*?)^```$", readme, re.MULTILINE | re.DOTALL)
-    names = ["my_app.py", "test_text.py", "test_images.py", "test_calls.py"]
+    names = ["my_app.py", "test_text.py", "test_images.py", "test_videos.py", "test_calls.py"]
+    names.append("test_drawings.py")
     files = dict(zip(names, blocks, strict=True))
     [line] = re.findall(r"^```json\n(.*?)\n```$", readme, re.MULTILINE | re.DOTALL)
     (tmp_path / "dataset.jsonl").write_text(line, encoding="utf-8")
     (tmp_path / "fake_judge.py").write_text(README_JUDGE, encoding="utf-8")
-    for name in ("chart.png", "cancel.wav"):
+    for name in ("chart.png", "light.mp4", "cancel.wav"):
         shutil.copy(ROOT / "examples" / "multimodal" / name, tmp_path)
     for name, code in files.items():
         code, changed = re.subn(r'^JUDGE = ".*$', "JUDGE = Judge()", code, flags=re.MULTILINE)
@@ -126,14 +143,17 @@ def test_the_readme_pytest_examples_run(tmp_path):
     good = files["my_app.py"] + README_APPS
     bad = good.replace('30 days.", "ret', '30 days. We also pay for return shipping.", "ret')
     bad = bad.replace("three bars", "five bars").replace("cancel order 512", "track order 215")
+    bad = bad.replace("turns green", "turns red").replace(
+        'from_path("chart.png")]', 'from_path("chart.png")] * 2'
+    )
 
     (tmp_path / "my_app.py").write_text(good, encoding="utf-8")
     passed = _run(tmp_path, "-m", "pytest", "-q", "-p", "no:cacheprovider")
     (tmp_path / "my_app.py").write_text(bad, encoding="utf-8")
     failed = _run(tmp_path, "-B", "-m", "pytest", "-q", "-p", "no:cacheprovider")
 
-    assert "3 passed" in passed.stdout, passed.stdout + passed.stderr
-    assert "3 failed" in failed.stdout, failed.stdout + failed.stderr
+    assert "5 passed" in passed.stdout, passed.stdout + passed.stderr
+    assert "5 failed" in failed.stdout, failed.stdout + failed.stderr
     [shown] = re.findall(r"^BELOW MINIMUM[^`]*(?=\n```)", readme, re.MULTILINE)
     assert shown in failed.stdout
 

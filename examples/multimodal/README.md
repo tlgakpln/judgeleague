@@ -1,4 +1,4 @@
-# Text, images and sound
+# Text, images, video and sound
 
 The first three judge answers written by hand, some of them wrong on purpose. In `transcribe.yaml`
 the model itself is under test: it writes down the recordings. The recordings are
@@ -61,6 +61,20 @@ A test case, in `image.dataset.yaml`:
 | The chart has five bars. | **0.0** |
 | The green bar is taller than the red bar. | 1.0 |
 | There are three bars. The red one is the tallest. | **0.5** |
+
+## Video: is it right about what happens, and when?
+
+`light.mp4` is a drawn traffic light that turns from red to green after 4 seconds. A video is judged
+by still frames, taken in Python (`pip install "judgeleague[video]"`):
+
+```python
+from judgeleague import TestCase, video_frames
+
+frames = video_frames("light.mp4", every=1.0)
+case = TestCase(id="light", input="What does the traffic light do?", attachments=frames)
+```
+
+The [README](https://github.com/tlgakpln/judgeleague#video) has the whole test.
 
 ## Sound: did it hear right?
 

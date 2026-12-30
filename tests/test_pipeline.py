@@ -2,22 +2,29 @@
 
 import _thread
 import asyncio
+import base64
+import json
 import threading
 import warnings
+from pathlib import Path
 
+import httpx
 import pytest
 
 import judgeleague
 from judgeleague import (
     ExactMatch,
+    OpenAICompatible,
     ProviderError,
     Rubric,
     Store,
+    TestCase,
     aevaluate,
     estimate,
     evaluate,
     evaluate_grid,
     prompt_app,
+    rejudge,
 )
 
 pytestmark = pytest.mark.usefixtures("in_tmp")
@@ -247,3 +254,74 @@ def test_cancellation_passes_through(cases, fake_judge):
     (summary,) = Store().list_runs()
     assert (summary.complete, summary.n_samples) == (False, 1)
     assert Store().get_run(summary.id).judge_cost_usd == 0.5
+
+
+def test_a_reused_file_name_is_never_judged_with_another_cases_content(cases):
+    def draw(case):
+        Path("out.png").write_bytes(f"image of {case.id}".encode())
+        image = {"kind": "image", "uri": "out.png", "mime": "image/png"}
+        return {"output": case.id, "attachments": [image]}
+
+    seen = []
+
+    def judge(request):
+        parts = json.loads(request.content)["messages"][-1]["content"]
+        url = next(p["image_url"]["url"] for p in parts if p["type"] == "image_url")
+        seen.append(base64.b64decode(url.partition(",")[2]))
+        message = {"content": json.dumps({"reasoning": "because", "verdict": "pass"})}
+        reply = {"choices": [{"message": message, "finish_reason": "stop"}], "model": "judge-1"}
+        return httpx.Response(200, json=reply)
+
+    client = httpx.AsyncClient(transport=httpx.MockTransport(judge))
+    provider = OpenAICompatible("judge-1", api_key="test", client=client)
+    # Judging comes after every app call, so only the last case's image is still there.
+    with pytest.warns(UserWarning, match="name the same file"):
+        drawn = evaluate(cases, draw, [ExactMatch()], concurrency=1)
+        run = rejudge(drawn, [Rubric("good", provider)])
+    scores = {s.sample_id: s for s in run.scores}
+    for case in cases[:-1]:
+        score = scores[f"{case.id}:0"]
+        assert score.status == "invalid" and "out.png changed since it was recorded" in score.reason
+    assert scores[f"{cases[-1].id}:0"].value == 1
+    assert seen == [f"image of {cases[-1].id}".encode()]
+
+
+def _returns(name):
+    """An app that writes and returns the file name(case) gives."""
+
+    def app(case):
+        path = Path(name(case))
+        path.write_bytes(case.id.encode())
+        step = {"kind": "action", "attachments": [_png(path)]}  # one file named twice
+        return {"output": case.id, "attachments": [_png(path)], "steps": [step]}
+
+    return app
+
+
+def _png(path):
+    return {"kind": "image", "uri": str(path), "mime": "image/png"}
+
+
+def _file_notices(cases, app, **options):
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        evaluate(cases, app, [ExactMatch()], lock=None, **options)
+    return [str(w.message) for w in caught if "name the same file" in str(w.message)]
+
+
+def test_one_output_path_for_several_cases_or_repeats_warns_once(cases):
+    (notice,) = _file_notices(cases, _returns(lambda case: "out.png"))
+    assert "4 outputs of 4 case(s) name the same file out.png." in notice
+    (notice,) = _file_notices(cases[:1], _returns(lambda case: "out.png"), repeats=2)
+    assert "2 outputs of 1 case(s)" in notice
+
+
+def test_own_file_names_and_echoed_inputs_do_not_warn(cases):
+    assert not _file_notices(cases, _returns(lambda case: f"{case.id}.png"))
+    Path("in.png").write_bytes(b"input")
+    given = [TestCase(id=c.id, input="q", attachments=[_png("in.png")]) for c in cases]
+
+    def echo_input(case):
+        return {"output": case.id, "attachments": case.attachments}
+
+    assert not _file_notices(given, echo_input)

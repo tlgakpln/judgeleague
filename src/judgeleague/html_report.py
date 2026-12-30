@@ -50,7 +50,7 @@ def to_html(
     comparison: RunComparison | None = None,
     checks: Sequence[MetricCheck] = (),
     title: str | None = None,
-    pass_threshold: float | Mapping[str, float] = 0.5,
+    pass_threshold: float | Mapping[str, float] | None = None,
     include_content: bool = True,
     media: Media | None = None,
 ) -> str:

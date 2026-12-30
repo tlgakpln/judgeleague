@@ -29,12 +29,13 @@ from judgeleague.metrics.rag import (
 from judgeleague.metrics.reference import Contains, ExactMatch, RegexMatch
 from judgeleague.metrics.rubric import Correctness, Rubric
 from judgeleague.metrics.safety import Toxicity
-from judgeleague.metrics.similarity import Similarity, WordAccuracy
+from judgeleague.metrics.similarity import CharacterAccuracy, Similarity, WordAccuracy
 
 __all__ = [
     "AnswerRelevance",
     "AudioFaithfulness",
     "BaseMetric",
+    "CharacterAccuracy",
     "Contains",
     "ContextPrecision",
     "ContextRecall",

@@ -107,7 +107,7 @@ A metric is a kind name (`- exact`) or a mapping. Common keys:
 | `name` | Name in reports; default is the kind. |
 | `provider` | Judge model, for judge metrics. |
 | `critical` | One violation fails the run. It is reported separately, never averaged away. |
-| `threshold` | Score needed to pass, 0 to 1. Default 0.5. |
+| `threshold` | Score needed to pass, 0 to 1. Default 0.5; 1 for `faithfulness`, `image_faithfulness` and `audio_faithfulness` ([why](metrics.md#faithfulness)). It follows the `kind`, not the `name`. |
 | `min_pass_rate` | Share of repeats each case must pass, 0 to 1. |
 
 There are no metric weights and no combined score, on purpose.
@@ -120,6 +120,7 @@ There are no metric weights and no combined score, on purpose.
 | `json_schema` | `schema`, `allow_fence` | no |
 | `similarity` | `ignore_case`, `ignore_whitespace`, `max_length` (edit distance, not meaning) | no |
 | `word_accuracy` | none (1 - word error rate, for transcripts) | no |
+| `character_accuracy` | none (1 - character error rate, for Japanese, Chinese or Thai) | no |
 | `tool_correctness` | `check_arguments`, `ordered`, `allow_extra` | no |
 | `step_efficiency` | `ignore` (tools whose repeats are fine) | no |
 | `correctness` | `lang`, `judge_params` | yes |
@@ -295,6 +296,11 @@ may turn an id such as `001` into a number). Save as CSV UTF-8; `;` as delimiter
 spreadsheets need it: `label --delimiter ";"`). Cells
 that a spreadsheet would run as a formula start with an added `'`. How the numbers are computed:
 [statistics.md](statistics.md#corrected-score).
+
+If cases or outputs have files, the CSV gets a `files` column and `label` also writes a page next
+to it (`labels.html`) that shows the images and plays the recordings; the labels still go into the
+CSV. The page points to files on this computer, so if you send it to someone else, send the files
+too. Both name the files by their full path, which can hold your user name.
 
 ## Score again and test the metrics
 

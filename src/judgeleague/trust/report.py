@@ -9,10 +9,10 @@ import numpy as np
 from judgeleague.core.report_types import LOW_CATCH, MetricCheck, TrustReport, Verdict
 from judgeleague.core.types import Run, Sample, TestCase
 from judgeleague.trust.collect import (
-    PASS_THRESHOLD,
     ScoredCase,
     check_names,
     collect_scores,
+    kinds_of,
     thresholds_for,
 )
 from judgeleague.trust.label_report import add_bias, add_labels
@@ -244,7 +244,7 @@ def trust_report(
     by: str | None = None,
     *,
     scales: Mapping[str, str] | None = None,
-    pass_threshold: float | Mapping[str, float] = PASS_THRESHOLD,
+    pass_threshold: float | Mapping[str, float] | None = None,
     limits: Mapping[str, float] | None = None,
     alpha: float = 0.05,
     checks: Iterable[MetricCheck] = (),
@@ -268,7 +268,7 @@ def trust_report(
     check_names(by_metric, data, "checks")
     if other := sorted(c.metric for c in by_metric.values() if c.run_id != run.id):
         raise ValueError(f"checks of another run: {other}")
-    thresholds = thresholds_for(data, pass_threshold)
+    thresholds = thresholds_for(data, pass_threshold, kinds_of(run))
     judged = {s.metric for s in run.scores if s.judge_id is not None}
     owners = {s.id: s.test_case_id for s in run.samples}
     checked = {
@@ -296,6 +296,7 @@ def trust_report(
             limits,
             alpha,
         )
+        report.threshold = thresholds[metric]
         report.drift_warnings = None if run.drift_warnings is None else list(run.drift_warnings)
         if not run.complete:
             report.reasons.append("the run is unfinished: its missing samples count as invalid")

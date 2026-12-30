@@ -13,7 +13,7 @@ from typing import TypeVar, cast
 
 from judgeleague.canary import run_canary
 from judgeleague.core.lockfile import config_hash, diff_locks, merge_locks, read_lock, write_lock
-from judgeleague.core.runner import App, run_app
+from judgeleague.core.runner import App, run_app, shared_file_notice
 from judgeleague.core.types import Run, Sample, Score, TestCase
 from judgeleague.metrics.base import Metric
 from judgeleague.scoring import Ledger, as_score, score_one, snapshot, watch
@@ -187,6 +187,9 @@ async def execute(
         raise
     finally:
         writer.shutdown()
+    by_case_id = {case.id: case for case in cases}
+    if notice := shared_file_notice((by_case_id[s.test_case_id], s) for s in run.samples):
+        warnings.warn(f"run {run.id!r}: {notice}", stacklevel=2)
     return run
 
 

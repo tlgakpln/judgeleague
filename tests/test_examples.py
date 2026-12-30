@@ -134,7 +134,7 @@ def test_the_readme_pytest_examples_run(tmp_path):
 
     assert "3 passed" in passed.stdout, passed.stdout + passed.stderr
     assert "3 failed" in failed.stdout, failed.stdout + failed.stderr
-    [shown] = re.findall(r"^BELOW MINIMUM.*$", readme, re.MULTILINE)
+    [shown] = re.findall(r"^BELOW MINIMUM[^`]*(?=\n```)", readme, re.MULTILINE)
     assert shown in failed.stdout
 
 

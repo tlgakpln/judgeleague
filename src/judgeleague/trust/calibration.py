@@ -9,7 +9,7 @@ import numpy as np
 from judgeleague.core.report_types import CalibrationReport, JudgeTrial
 from judgeleague.core.types import Run
 from judgeleague.metrics.base import Metric
-from judgeleague.trust.collect import PASS_THRESHOLD, ScoredCase, collect_scores, thresholds_for
+from judgeleague.trust.collect import ScoredCase, collect_scores, thresholds_for
 from judgeleague.trust.labels import agreement_over, check_labels, judged_value, on_scale
 from judgeleague.trust.paired import compare_paired
 
@@ -117,7 +117,7 @@ async def acalibrate(
     labels: Mapping[str, int],
     judges: Mapping[str, Metric],
     *,
-    pass_threshold: float | Mapping[str, float] = PASS_THRESHOLD,
+    pass_threshold: float | Mapping[str, float] | None = None,
     seed: int = 0,
     concurrency: int = 8,
     max_cost_usd: float | None = None,
@@ -132,7 +132,9 @@ async def acalibrate(
         raise ValueError("give at least one judge metric")
     if not labels:
         raise ValueError("there are no human labels")
-    thresholds = thresholds_for(judges, pass_threshold)
+    # By judge, not by run: a judge under trial need not have scored the run.
+    kinds = {name: kind for name, j in judges.items() if (kind := getattr(j, "kind", None))}
+    thresholds = thresholds_for(judges, pass_threshold, kinds)
     owners = {s.id: s.test_case_id for s in run.samples}
     cases_of_run = {c.id for c in run.cases}
     scale, items = check_labels("calibrate", labels, None, owners, cases_of_run)

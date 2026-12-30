@@ -174,10 +174,12 @@ Now let the app invent something: *"You can return it within 30 days. **We also 
 shipping.**"* The document says nothing about shipping, so the test fails and names the case:
 
 ```text
-BELOW MINIMUM PASS RATE: faithfulness needs 1 per case; 1 case(s) miss it: q01 (0/1)
+BELOW MINIMUM PASS RATE: faithfulness needs 1 per case (a score passes at 1); 1 case(s) miss it: q01
+  (0/1)
 ```
 
-`q01 (0/1)` means that question q01 passed 0 of 1 runs.
+`q01 (0/1)` means that question q01 passed 0 of 1 runs. "Passes at 1" means that every statement
+must be supported.
 
 ### Images
 

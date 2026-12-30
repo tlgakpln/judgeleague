@@ -22,6 +22,7 @@ correctness             unreliable  0.94          0.87 .. 0.97    100    0      
 
 correctness: unreliable
   - kappa 0.26, lower bound 0.08 on 100 labels (below 0.40)
+  - a score passes at 0.5
   - judge catches passes (TPR) 1.00 [0.95 .. 1.00], fails (TNR) 0.20 [0.09 .. 0.38]
 ```
 

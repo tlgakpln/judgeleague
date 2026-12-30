@@ -2,13 +2,15 @@
 
 import asyncio
 import contextvars
+import hashlib
 import inspect
+import os
 import threading
 import time
-from collections.abc import Awaitable, Callable, Mapping, Sequence
+from collections.abc import Awaitable, Callable, Iterable, Mapping, Sequence
 from typing import cast
 
-from judgeleague.core.types import Sample, Step, TestCase, ToolCall
+from judgeleague.core.types import Attachment, Sample, Step, TestCase, ToolCall
 
 App = Callable[[TestCase], object]
 _KEYS = (
@@ -83,6 +85,60 @@ async def _invoke(app: App, case: TestCase) -> object:
     return await result if inspect.isawaitable(result) else result
 
 
+def _output_files(sample: Sample) -> list[Attachment]:
+    """The local files a sample names, in its own attachments and in those of its steps."""
+    files = [*sample.attachments, *(a for step in sample.steps or () for a in step.attachments)]
+    return [a for a in files if not a.is_remote]
+
+
+def _input_files(case: TestCase) -> list[Attachment]:
+    messages = [] if isinstance(case.input, str) else case.input
+    parts = [p for m in messages if not isinstance(m.content, str) for p in m.content]
+    return [*case.attachments, *(p.attachment for p in parts if p.type != "text")]
+
+
+def _path(attachment: Attachment) -> str:
+    return os.path.normcase(os.path.abspath(attachment.uri))
+
+
+def shared_file_notice(pairs: Iterable[tuple[TestCase, Sample]]) -> str | None:
+    """What to tell the user if two samples name one file as their output; None if none do."""
+    owners: dict[str, list[str]] = {}  # path -> the case of every sample that names it
+    names: dict[str, str] = {}
+    for case, sample in pairs:
+        given = {_path(a) for a in _input_files(case)}  # handing an input file back is fine
+        for path, uri in {_path(a): a.uri for a in _output_files(sample)}.items():
+            if path not in given:
+                owners.setdefault(path, []).append(case.id)
+                names.setdefault(path, uri)
+    shared = [path for path, found in owners.items() if len(found) > 1]
+    if not shared:
+        return None
+    first, others = owners[shared[0]], len(shared) - 1
+    more = f" (and {others} more such file(s))" if others else ""
+    return (
+        f"{len(first)} outputs of {len(set(first))} case(s) name the same file "
+        f"{names[shared[0]]}{more}. A file that is written again holds only the last content, "
+        "so an output can be scored on the file of another one. Give every output its own file "
+        "name, unless the app returns a fixed file on purpose."
+    )
+
+
+def _record_digests(files: list[Attachment]) -> None:
+    for attachment in files:
+        try:
+            with open(attachment.uri, "rb") as file:
+                attachment.sha256 = hashlib.file_digest(file, "sha256").hexdigest()
+        except (OSError, ValueError):  # no digest: whoever reads the file reports it
+            pass
+
+
+async def _pin_attachments(sample: Sample) -> None:
+    """Note what each local file holds now; a judge reads it later and refuses a changed one."""
+    if unpinned := [a for a in _output_files(sample) if not a.sha256]:
+        await asyncio.to_thread(_record_digests, unpinned)
+
+
 async def call_app(app: App, case: TestCase, run_idx: int, timeout: float | None) -> Sample:
     """One app call as a sample; an exception or a timeout becomes Sample.error."""
     token = _REPEAT.set(run_idx)
@@ -94,7 +150,9 @@ async def call_app(app: App, case: TestCase, run_idx: int, timeout: float | None
             result = await _invoke(app, case.model_copy(deep=True))
         fields = _fields(result)
         fields.setdefault("latency_ms", (time.perf_counter() - start) * 1000)
-        return Sample(test_case_id=case.id, run_idx=run_idx, **fields)
+        sample = Sample(test_case_id=case.id, run_idx=run_idx, **fields)
+        await _pin_attachments(sample)  # after latency_ms is taken: not the app's time
+        return sample
     except Exception as error:
         message = f"{type(error).__name__}: {error}"
         if limit.expired():

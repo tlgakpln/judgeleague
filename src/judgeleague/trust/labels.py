@@ -1,20 +1,24 @@
 """Human labels: checks, agreement with the judge, and the file a person fills in."""
 
 import csv
+import os
 import warnings
 from collections import Counter
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path
 from typing import Literal, cast
 
 import numpy as np
 
-from judgeleague.core.types import Run, Sample, TestCase
+from judgeleague.core.runner import _input_files
+from judgeleague.core.types import Attachment, Run, Sample, TestCase
 from judgeleague.trust.agreement import Agreement, agreement
 from judgeleague.trust.collect import ScoredCase, collect_scores
 
 LABEL_COLUMNS = ("id", "input", "output", "expected", "label")
 _FORMULA = ("=", "+", "-", "@", "\t", "\r")  # a spreadsheet would run such a cell
+LabelFile = tuple[str, str, Attachment, str | None]  # side, path or URL, record, what is wrong
+FileCheck = Callable[[Attachment], str | None]  # what is wrong with a local file, or None
 
 
 def check_labels(
@@ -107,12 +111,45 @@ def _candidates(run: Run, metric: str | None) -> dict[str, list[Sample]]:
     return found
 
 
+def _files(case: TestCase | None, sample: Sample, check: FileCheck | None) -> list[LabelFile]:
+    """The input files of a case, then the output files of a sample, each once per side."""
+    given = _input_files(case) if case else []
+    made = [*sample.attachments, *(a for step in sample.steps or () for a in step.attachments)]
+    found: dict[tuple[str, str], tuple[str, list[Attachment]]] = {}
+    for side, items in (("input", given), ("output", made)):
+        for item in items:
+            address = item.uri if item.is_remote else os.path.abspath(item.uri)
+            key = address if item.is_remote else os.path.normcase(address)
+            found.setdefault((side, key), (address, []))[1].append(item)
+    result = []
+    for (side, _), (address, records) in found.items():
+        problem = None  # records of one file may hold different digests: check them all
+        if check and not records[0].is_remote:
+            problem = next(filter(None, map(check, records)), None)
+        result.append((side, address, records[0], problem))
+    return result
+
+
+def _line(file: LabelFile) -> str:
+    side, address, _, problem = file
+    text = f"{side}: {' '.join(address.splitlines())}"
+    return f"{text} ({problem})" if problem else text
+
+
 def sample_for_labeling(run: Run, n: int, seed: int = 0, metric: str | None = None) -> list[dict]:
     """Up to n cases drawn at random, one output each, as rows for write_labels_file().
 
     The same seed gives the same order, so a larger n only adds rows. Judge scores are left
-    out so that they cannot influence the person who labels.
+    out so that they cannot influence the person who labels. "files" names the input and
+    output files, one per line; whether they are still on disk is not checked here.
     """
+    return [row for row, _ in draw_for_labeling(run, n, seed, metric)]
+
+
+def draw_for_labeling(
+    run: Run, n: int, seed: int = 0, metric: str | None = None, check: FileCheck | None = None
+) -> list[tuple[dict, list[LabelFile]]]:
+    """The rows of sample_for_labeling(), each with its files; `check` looks at the local ones."""
     if n < 1:
         raise ValueError("n must be at least 1")
     found = _candidates(run, metric)
@@ -127,14 +164,15 @@ def sample_for_labeling(run: Run, n: int, seed: int = 0, metric: str | None = No
         case_id = ids[position]
         sample = found[case_id][rng.integers(len(found[case_id]))]
         case = cases.get(case_id)
-        rows.append(
-            {
-                "id": case_id if total[case_id] == 1 else sample.id,
-                "input": _shown(case.input) if case else "",
-                "output": sample.output,
-                "expected": _shown(case.expected) if case else "",
-            }
-        )
+        files = _files(case, sample, check)
+        row = {
+            "id": case_id if total[case_id] == 1 else sample.id,
+            "input": _shown(case.input) if case else "",
+            "output": sample.output,
+            "expected": _shown(case.expected) if case else "",
+            "files": "\n".join(map(_line, files)),
+        }
+        rows.append((row, files))
     return rows
 
 
@@ -151,18 +189,25 @@ def write_labels_file(
 ) -> Path:
     """A CSV with an empty label column for a person; an existing file is not replaced.
 
-    Spreadsheets in many countries expect delimiter ";"; read_labels() detects it.
+    A "files" column is added when a row has files. Spreadsheets in many countries expect
+    delimiter ";"; read_labels() detects it.
     """
     if delimiter not in (",", ";", "\t"):
         raise ValueError(f"delimiter must be ',', ';' or a tab, not {delimiter!r}")
     path = Path(path)
     if path.exists() and not overwrite:
         raise ValueError(f"{path} already exists and may hold labels; choose another name")
+    rows = list(rows)
+    names = list(LABEL_COLUMNS[:-1])
+    if any(row.get("files") for row in rows):
+        names.append("files")
     with path.open("w", encoding="utf-8-sig", newline="") as file:
         writer = csv.writer(file, delimiter=delimiter)
-        writer.writerow(LABEL_COLUMNS)
+        writer.writerow([*names, LABEL_COLUMNS[-1]])
         for row in rows:
-            writer.writerow([*(_escape(str(row[n])) for n in LABEL_COLUMNS[:-1]), ""])
+            writer.writerow(
+                [*(_escape(str(row.get(n) or "" if n == "files" else row[n])) for n in names), ""]
+            )
     return path
 
 

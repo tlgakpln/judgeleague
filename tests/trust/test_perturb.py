@@ -148,6 +148,7 @@ BUILT_IN = [
     lambda judge: jl.Contains(),
     lambda judge: jl.Similarity(),
     lambda judge: jl.WordAccuracy(),
+    lambda judge: jl.CharacterAccuracy(),
     lambda judge: jl.RegexMatch(r"\d|Order|Berlin"),
     lambda judge: jl.ToolCorrectness(),
     lambda judge: jl.Correctness(judge),
@@ -168,7 +169,7 @@ BUILT_IN = [
 @pytest.mark.parametrize("build", BUILT_IN)
 def test_every_built_in_metric_notices_the_damage(build):
     metric = build(Oracle())
-    literal = metric.kind in ("exact", "similarity", "word_accuracy")
+    literal = metric.kind in ("exact", "similarity", "word_accuracy", "character_accuracy")
     run, check = checked(metric, LITERAL if literal else ROWS)
     assert check.n == len(ROWS) and not check.assumed and check.measured
     by_name = {r.perturbation: r for r in check.results}

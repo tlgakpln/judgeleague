@@ -66,6 +66,9 @@ def test_only_files_of_a_run_are_served(tmp_path, monkeypatch):
     assert _page("/media", query, config) == (b"picture", "image/png")
     assert _page("/media", {"id": [run.id], "file": ["secret.txt"]}, config) is None
 
+    (tmp_path / "p.png").write_bytes(b"another picture")  # not what was judged
+    assert "/media?" not in _page("/run", {"id": [run.id]}, config)[0].decode()
+
 
 def test_other_host_names_are_refused(server):
     assert httpx.get(server, headers={"Host": "evil.example"}).status_code == 403

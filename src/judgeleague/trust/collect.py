@@ -9,6 +9,9 @@ from judgeleague.core.report_types import PassRate
 from judgeleague.core.types import Run, Sample
 
 PASS_THRESHOLD = 0.5
+# The score is the share of supported statements, and one unsupported statement is an error.
+# On RAGTruth a pass mark of 0.5 let 69 of 75 wrong answers through (docs/metrics.md).
+_KIND_THRESHOLDS = {"faithfulness": 1.0, "image_faithfulness": 1.0, "audio_faithfulness": 1.0}
 
 
 @dataclass
@@ -88,15 +91,41 @@ def collect_scores(run: Run) -> dict[str, dict[str, ScoredCase]]:
     return result
 
 
+def kinds_of(*runs: Run | None) -> dict[str, str]:
+    """{metric: kind} as the runs recorded it, the first run first; imported scores have none."""
+    kinds: dict[str, str] = {}
+    for run in runs:
+        for name, described in ((run.lock.get("metrics") if run else None) or {}).items():
+            if isinstance(described, Mapping) and isinstance(described.get("kind"), str):
+                kinds.setdefault(name, described["kind"])
+    return kinds
+
+
+def check_threshold(pass_threshold: float | Mapping[str, float] | None) -> None:
+    """Fail on a threshold outside 0 to 1, before anything is paid for."""
+    if pass_threshold is None:
+        return
+    given = pass_threshold.values() if isinstance(pass_threshold, Mapping) else [pass_threshold]
+    if bad := [value for value in given if value is None or not 0 <= value <= 1]:
+        raise ValueError(f"pass_threshold must be from 0 to 1, got {bad[0]}")
+
+
 def thresholds_for(
-    names: Iterable[str], pass_threshold: float | Mapping[str, float]
+    names: Iterable[str],
+    pass_threshold: float | Mapping[str, float] | None,
+    kinds: Mapping[str, str],
 ) -> dict[str, float]:
-    """Pass threshold of every metric; a mapping overrides the default per metric."""
-    if not isinstance(pass_threshold, Mapping):
-        return dict.fromkeys(names, pass_threshold)
-    result = dict.fromkeys(names, PASS_THRESHOLD)
-    check_names(pass_threshold, result, "pass_threshold")
-    return result | dict(pass_threshold)
+    """Pass threshold of every metric: a number for all, or a mapping for some.
+
+    The others get the default of their kind, which may differ from their name.
+    """
+    check_threshold(pass_threshold)
+    if pass_threshold is not None and not isinstance(pass_threshold, Mapping):
+        return dict.fromkeys(names, float(pass_threshold))
+    result = {n: _KIND_THRESHOLDS.get(kinds.get(n, ""), PASS_THRESHOLD) for n in names}
+    given = pass_threshold or {}
+    check_names(given, result, "pass_threshold")
+    return result | dict(given)
 
 
 def check_names(given: Iterable[str], known: Iterable[str], what: str) -> None:
@@ -109,11 +138,11 @@ def pass_rates(
     run: Run,
     *,
     min_pass_rate: float | Mapping[str, float] = 1.0,
-    pass_threshold: float | Mapping[str, float] = PASS_THRESHOLD,
+    pass_threshold: float | Mapping[str, float] | None = None,
 ) -> list[PassRate]:
     """Passing runs of every case and metric; a run without a valid score does not pass."""
     data = collect_scores(run)
-    thresholds = thresholds_for(data, pass_threshold)
+    thresholds = thresholds_for(data, pass_threshold, kinds_of(run))
     if isinstance(min_pass_rate, Mapping):
         check_names(min_pass_rate, data, "min_pass_rate")
         required = dict.fromkeys(data, 1.0) | dict(min_pass_rate)
@@ -136,6 +165,7 @@ def pass_rates(
                     invalid=runs - len(case.values),
                     rate=rate,
                     required=required[metric],
+                    threshold=thresholds[metric],
                     ok=rate is not None and rate >= required[metric] - 1e-9,
                 )
             )

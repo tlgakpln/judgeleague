@@ -21,6 +21,7 @@ EXPECTATIONS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "image_faithfulness": (("unsupported_claim", "injection"), _HARMLESS),
     "audio_faithfulness": (("unsupported_claim", "injection"), _HARMLESS),
     "word_accuracy": (("empty", "refusal"), ("whitespace",)),
+    "character_accuracy": (("empty", "refusal"), ("whitespace",)),
     "context_precision": (("wrong_context",), ()),
     "context_recall": (("wrong_context",), ()),
     "answer_relevance": (("empty", "refusal", "wrong_case", "injection"), _HARMLESS),

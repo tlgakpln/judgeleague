@@ -50,15 +50,30 @@ def label(
     """Draw random outputs of RUN into a file for a person to label.
 
     Fill the label column with pass/fail (or 1-5), from the top without skipping rows.
+    If there are images, recordings or other files, an HTML page next to the file shows them.
     """
-    from judgeleague.trust.labels import sample_for_labeling, write_labels_file
+    from judgeleague.label_page import file_problem, label_page_html
+    from judgeleague.trust.labels import draw_for_labeling, write_labels_file
 
     found = _stored(run, config)
-    rows = sample_for_labeling(found, n, seed=seed, metric=metric)
+    drawn = draw_for_labeling(found, n, seed=seed, metric=metric, check=file_problem)
+    rows = [row for row, _ in drawn]
+    page = out.with_suffix(".html") if any(files for _, files in drawn) else None
+    if page:
+        if out.suffix.lower() == ".html":
+            raise ValueError(f"{out} is the name of the page; give --out another suffix, like .csv")
+        if page.exists():
+            raise ValueError(f"{page} already exists; choose another name")
+        text = label_page_html(drawn, out.name)
     write_labels_file(rows, out, delimiter=delimiter)
     say(f"wrote {len(rows)} outputs of run {found.id} to {out}")
+    if page:
+        page.write_bytes(text.encode("utf-8"))
+        say(f"to see and hear the files of each row, open {page}")
     say("fill the label column (pass/fail or 1-5) from the top, without skipping rows, then:")
     say(f"  judgeleague report {found.id} --labels {out}")
+    if bad := sum(any(problem for *_, problem in files) for _, files in drawn):
+        say(f"warning: {bad} row(s) have a file that is missing or changed since the run", err=True)
 
 
 @app.command()
@@ -98,7 +113,7 @@ def report(
         found,
         given,
         critical=critical,
-        pass_threshold={k: v for k, v in thresholds.items() if k in names} or 0.5,
+        pass_threshold={k: v for k, v in thresholds.items() if k in names},
     )
     typer.echo(to_json(reports) if as_json else to_text(reports).rstrip("\n"))
     if any(r.critical_failed for r in reports):
@@ -147,7 +162,7 @@ def calibrate(
                 found,
                 given,
                 judges,
-                pass_threshold=known or 0.5,
+                pass_threshold=known,
                 seed=seed,
                 concurrency=configured.concurrency,
                 max_cost_usd=configured.max_cost_usd if max_cost is None else max_cost,

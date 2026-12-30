@@ -16,6 +16,7 @@ from judgeleague.core.report_types import (
 )
 from judgeleague.render_base import MISSING, SHOWN, WIDTH, listed, row, safe, span, wrap
 from judgeleague.render_trust import calibration_lines, check_lines, trust_lines
+from judgeleague.trust.collect import PASS_THRESHOLD
 
 __all__ = ["WIDTH", "pass_rates_text", "safe", "to_json", "to_text"]
 
@@ -196,16 +197,18 @@ def _comparison_text(result: RunComparison) -> list[str]:
 
 def pass_rates_text(rates: Sequence[PassRate]) -> str:
     """The cases below their minimum pass rate, one line per metric; empty if there are none."""
-    failed: dict[tuple[str, float], list[str]] = {}
+    failed: dict[tuple[str, float, float | None], list[str]] = {}
     for r in rates:
         if not r.ok:
             invalid = f", {r.invalid} invalid" if r.invalid else ""
             item = f"{r.case_id} ({r.passed}/{r.runs}{invalid})"
-            failed.setdefault((r.metric, r.required), []).append(item)
+            failed.setdefault((r.metric, r.required, r.threshold), []).append(item)
     lines = []
-    for (metric, required), cases in failed.items():
+    for (metric, required, threshold), cases in failed.items():
+        usual = threshold in (None, PASS_THRESHOLD)
+        mark = "" if usual else f" (a score passes at {threshold:g})"
         lines += wrap(
-            f"BELOW MINIMUM PASS RATE: {metric} needs {required:g} per case; "
+            f"BELOW MINIMUM PASS RATE: {metric} needs {required:g} per case{mark}; "
             f"{len(cases)} case(s) miss it: {listed(cases)}"
         )
     return "".join(f"{line}\n" for line in lines)

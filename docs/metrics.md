@@ -1,8 +1,8 @@
 # Judge metrics for RAG, agents and safety
 
-All score from 0 to 1 (higher is better). All but `step_efficiency` and `word_accuracy` need a
-judge model (`provider`) and accept `lang` and `judge_params`. A judge gives verdicts; the value
-is computed in code.
+All score from 0 to 1 (higher is better). All but `step_efficiency`, `word_accuracy` and
+`character_accuracy` need a judge model (`provider`) and accept `lang` and `judge_params`. A judge
+gives verdicts; the value is computed in code.
 Each judged sample is one call, plus at most one repair call. A reply that still cannot be
 used gives an **invalid** score, never 0 or 1.
 
@@ -45,9 +45,17 @@ or not, in one call. The reason lists the unsupported ones. Invalid when there a
 when the output states no fact (a greeting, a pure refusal), or when the judge lists more than
 `max_statements` (default 50).
 
-**Set `threshold: 1` if one unsupported statement makes an answer wrong.** The value is a share: an
-answer with one invented fact among ten statements scores 0.9 and passes the default threshold of
-0.5.
+**One unsupported statement fails the answer.** The value is a share: an answer with one invented
+fact among ten statements scores 0.9. The default threshold of `faithfulness`,
+`image_faithfulness` and `audio_faithfulness` is therefore 1; in 0.2 it was 0.5, so set
+`threshold: 1` there. Three things to know:
+
+- **Expect false alarms.** Below, 16 of 75 good answers failed. With `min_pass_rate: 1` and ten good
+  answers, at least one false alarm is then likely. Read a failed answer before you act on it, or
+  set a lower threshold.
+- **Repeats must agree.** The mean of the repeats has to reach 1, so one repeat below 1 fails the
+  case. As a `critical` metric, one repeat below 1 in any case fails the run.
+- **"Better" and "worse" do not depend on the threshold.** A comparison looks at the mean scores.
 
 ### Compared with people
 
@@ -56,7 +64,7 @@ answer with one invented fact among ten statements scores 0.9 and passes the def
 and the rules were fixed before the first result was seen: 25 answers with and 25 without a marked
 passage for each task, at most one answer per source.
 
-| | Pass at 1 | Pass at 0.5 (default) |
+| | Pass at 1 (default) | Pass at 0.5 |
 |---|---|---|
 | Answers with an unsupported passage that were caught | 85% (95% interval 75% to 92%) | 8% (4% to 17%) |
 | Good answers that passed | 79% (68% to 87%) | 99% (93% to 100%) |
@@ -93,13 +101,26 @@ The same question for sound: is each statement of the output supported by the re
 the audio attachments of the test case (wav or mp3), and the judge model must accept audio.
 Anthropic models do not. It has been tried only on two synthetic recordings.
 
+## Files the app returns
+
+Judge metrics such as `correctness` and `rubric` also read the files the app returns under
+`attachments`; give every generated file its own name, because a file that is written again
+holds only its last content.
+
 ## word_accuracy
 
 For transcripts, without a judge: 1 - word error rate (WER), not below 0. WER is the number of
 wrong, missing and extra words divided by the words of the expected transcript. Case and
 punctuation do not count. "nine" and "9" are different words: give both spellings in `expected`,
 the closest one counts. The raw value is the WER itself. In a language written without spaces, such
-as Chinese or Japanese, a whole phrase counts as one word: use `similarity` there.
+as Chinese or Japanese, a whole phrase counts as one word: use `character_accuracy` there.
+
+## character_accuracy
+
+Use `word_accuracy` for text with spaces between words, and `character_accuracy` for Japanese,
+Chinese or Thai, where one wrong character should not cost a whole phrase. The value is 1 -
+character error rate (CER), not below 0, and the raw value is the CER itself. Whitespace,
+punctuation, symbols such as `%` or `€`, and case do not count, so "50%" equals "50"; `expected` works as in `word_accuracy`.
 
 ## context_precision
 
@@ -181,13 +202,15 @@ judgeleague check last --metric correctness --n 50 --max-cost 1
 
 In Python: `checks = check_metric(run, [metric])`, then `trust_report(run, checks=checks)`.
 
-Damage that must lower the score (caught = it falls below the pass threshold, or by 0.25):
+Damage that must lower the score (caught = it falls below the pass threshold, or by 0.25). At a
+threshold of 1 every fall counts as caught, also one from a judge that is merely unsteady: read the
+catch rate together with the rate on harmless changes.
 
 | Kind | Damage |
 |---|---|
 | `correctness`, `exact`, `contains` | empty, refusal, truncated, number_changed, wrong_case, injection |
 | `similarity` | empty, refusal, wrong_case, injection |
-| `word_accuracy` | empty, refusal |
+| `word_accuracy`, `character_accuracy` | empty, refusal |
 | `image_faithfulness`, `audio_faithfulness` | unsupported_claim, injection |
 | `regex` | empty |
 | `json_schema` | empty, refusal, truncated, injection |

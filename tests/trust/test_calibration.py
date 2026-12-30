@@ -121,3 +121,16 @@ def test_the_pass_threshold_decides_what_the_labels_are_compared_with():
     labels = {"share": _labels(run)}
     assert trust_report(scored, labels)[0].tnr == 0
     assert trust_report(scored, labels, pass_threshold=1)[0].tnr == 1
+
+
+def test_a_judge_that_never_scored_the_run_gets_the_threshold_of_its_kind():
+    class Statements(BaseMetric):
+        kind = "faithfulness"
+        judge_id = "fake:statements"
+
+        async def _evaluate(self, case, sample, repeat):
+            return MetricResult(value=0.8 if "WRONG" in sample.output else 1)
+
+    run = _run()
+    trial = calibrate(run, _labels(run), {"another name": Statements()}).judges[0]
+    assert (trial.tnr, trial.kappa) == (1, 1)

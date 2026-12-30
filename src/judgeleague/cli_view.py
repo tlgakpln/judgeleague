@@ -19,7 +19,7 @@ def thresholds_of(run, configured):
     """The configured pass thresholds of the run's metrics."""
     names = {s.metric for s in run.scores}
     thresholds = configured.thresholds if configured else {}
-    return {k: v for k, v in thresholds.items() if k in names} or 0.5
+    return {k: v for k, v in thresholds.items() if k in names}
 
 
 def reports_of(run, configured, labels=None):

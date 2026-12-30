@@ -3,7 +3,7 @@
 import base64
 import hashlib
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 from judgeleague.core.report_types import RunComparison, TrustReport
 from judgeleague.core.types import Run, RunSummary
@@ -12,7 +12,7 @@ from judgeleague.render import _headline
 from judgeleague.report_assets.data import preview
 from judgeleague.report_assets.sections import _joined
 from judgeleague.report_assets.text import esc
-from judgeleague.trust.collect import collect_scores, thresholds_for
+from judgeleague.trust.collect import collect_scores, kinds_of, thresholds_for
 
 _DOTS = 200  # cases shown one by one
 _TONES = {"BROKE": "bad", "CRITICAL": "bad", "POSSIBLY BROKE": "bad"}
@@ -27,7 +27,7 @@ class Overview:
     shown: Sequence[tuple[Run, Mapping[str, TrustReport]]] = ()
     comparison: RunComparison | None = None  # the newest finished run with the one before it
     names: tuple[str, str] = ("", "")
-    pass_threshold: float | Mapping[str, float] = field(default=0.5)
+    pass_threshold: float | Mapping[str, float] | None = None
 
 
 def _verdict(view: Overview) -> str:
@@ -81,7 +81,7 @@ def _cases(run: Run, metric: str, view: Overview) -> str:
     scored = collect_scores(run).get(metric)
     if not scored:
         return ""
-    threshold = thresholds_for({metric: scored}, _only(view.pass_threshold, metric))[metric]
+    threshold = thresholds_for([metric], _only(view.pass_threshold, metric), kinds_of(run))[metric]
     cases = {case.id: case for case in run.cases}
     dots, passed, judged = [], 0, 0
     for case_id, entry in scored.items():
@@ -99,7 +99,9 @@ def _cases(run: Run, metric: str, view: Overview) -> str:
     )
 
 
-def _only(threshold: float | Mapping[str, float], metric: str) -> float | Mapping[str, float]:
+def _only(
+    threshold: float | Mapping[str, float] | None, metric: str
+) -> float | Mapping[str, float] | None:
     if isinstance(threshold, Mapping):
         return {k: v for k, v in threshold.items() if k == metric}
     return threshold

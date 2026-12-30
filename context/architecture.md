@@ -79,7 +79,7 @@ docs/                     user docs (English)
 - `trust/stats.py`, `power.py`, `report.py` -> core only (pure numpy).
 - `trust/calibration.py`, `bias.py`, `perturb.py` -> core, providers, metrics (they re-run judges).
 - `comparison.py`, `render.py` -> core, trust. `pipeline.py` -> everything above.
-- Consumers (nothing imports them): `cli.py`, `config.py`, `integrations/`, `html_report.py`.
+- Consumers (nothing below them imports them): `cli.py`, `config.py`, `integrations/`, `html_report.py`. The other pages (`serve_page.py`, `label_page.py`) may use the helpers of `html_report.py`.
 - Competitor libraries are never imported.
 
 ## Contracts

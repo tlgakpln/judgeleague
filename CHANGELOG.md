@@ -4,6 +4,36 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 semantic versioning; while the version is 0.x, a public name is removed only after one minor
 release with a `DeprecationWarning`.
 
+## [Unreleased]
+
+### Changed
+
+- **Breaking:** `faithfulness`, `image_faithfulness` and `audio_faithfulness` now pass at 1, not at
+  0.5: one unsupported statement fails the answer. At 0.5, 69 of 75 wrong answers of RAGTruth
+  passed. Pass rates, critical violations, lists of cases that got worse and exit codes can change,
+  also for stored runs that you read again; "better" and "worse" do not. To get the old behaviour,
+  set `threshold: 0.5` on the metric or `pass_threshold={"faithfulness": 0.5}`.
+- A `pass_threshold` outside 0 to 1 is refused at once.
+- `pass_threshold` defaults to `None`: every metric uses its own default. A number still applies to
+  all metrics.
+
+### Added
+
+- Reports, comparisons, pass rates and metric tests have a `threshold` field, in JSON too.
+- `character_accuracy`: 1 - character error rate, for text in languages written without spaces,
+  such as Japanese, Chinese and Thai; no judge needed.
+- `judgeleague label` handles images and recordings: the CSV lists the files of each row, and a page
+  next to it shows the pictures and plays the sound. Label files of text runs are unchanged.
+
+### Fixed
+
+- An app that wrote every image or recording to the same file name could have one case judged on
+  the file of another, without a sign of it. The content of a returned file is now recorded: one
+  that changed later gives an invalid score, and `serve` does not show it. (Runs stored by earlier
+  versions have no such record.) The judge is asked once more about files in its cache. Apps running at the same
+  time can still overwrite a file before it is recorded, so a run warns when outputs share a file
+  name.
+
 ## [0.2.0] - 2026-12-29
 
 ### Added

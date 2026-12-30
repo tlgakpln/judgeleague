@@ -25,6 +25,7 @@ class TrustReport(_ReportModel):
     reasons: list[str] = []
     has_judge: bool = False
     critical: bool = False
+    threshold: _Share | None = None  # score needed to pass
     mean: float | None = None
     ci_low: float | None = None
     ci_high: float | None = None
@@ -134,6 +135,7 @@ class MetricCheck(_ReportModel):
     n: _Count  # good outputs used
     n_good: _Count  # good outputs the run has, one per case
     confidence: float
+    threshold: _Share | None = None  # score needed to pass
     assumed: bool = False  # what should lower the score is a default, not known
     results: list[PerturbationResult] = []
     catch_rate: _Share | None = None  # mean of the rates of the must_lower results
@@ -177,6 +179,7 @@ class PassRate(_ReportModel):
     rate: _Share | None
     required: _Share
     ok: bool
+    threshold: _Share | None = None  # score needed to pass
 
 
 class CaseChange(_ReportModel):
@@ -200,6 +203,7 @@ class MetricComparison(_ReportModel):
 
     metric: str
     verdict: Outcome
+    threshold: _Share | None = None  # score needed to pass
     n: _Count  # cases scored in both runs
     mean_baseline: float | None = None
     mean_candidate: float | None = None

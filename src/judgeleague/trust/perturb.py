@@ -11,7 +11,7 @@ import numpy as np
 from judgeleague.core.report_types import MetricCheck, PerturbationResult
 from judgeleague.core.types import MetricResult, Run, Sample
 from judgeleague.metrics.base import Metric
-from judgeleague.trust.collect import PASS_THRESHOLD, collect_scores, thresholds_for
+from judgeleague.trust.collect import collect_scores, kinds_of, thresholds_for
 from judgeleague.trust.perturb_data import CONTROLS, DEFAULT, EXPECTATIONS
 from judgeleague.trust.perturbations import PERTURBATIONS, Original, damage
 from judgeleague.trust.stats import mean_interval
@@ -78,7 +78,7 @@ def _plan(
     perturbations: Sequence[str] | None,
     n: int,
     seed: int,
-    pass_threshold: float | Mapping[str, float],
+    pass_threshold: float | Mapping[str, float] | None,
 ) -> list[_Plan]:
     from judgeleague.rejudging import _check  # sits above the trust layer
 
@@ -93,7 +93,7 @@ def _plan(
     for metric in metrics:
         _verify(run, metric)
     data = collect_scores(run)
-    thresholds = thresholds_for(data, pass_threshold)
+    thresholds = thresholds_for(data, pass_threshold, kinds_of(run))
     cases = {case.id: case for case in run.cases}
     samples = {sample.id: sample for sample in run.samples}
     plans = []
@@ -134,7 +134,7 @@ def estimate_check(
     perturbations: Sequence[str] | None = None,
     n: int = 30,
     seed: int = 0,
-    pass_threshold: float | Mapping[str, float] = PASS_THRESHOLD,
+    pass_threshold: float | Mapping[str, float] | None = None,
 ) -> int:
     """Judge calls check_metric() would make with these arguments, repair calls not counted."""
     plans = _plan(run, metrics, perturbations, n, seed, pass_threshold)
@@ -228,7 +228,7 @@ async def acheck_metric(
     n: int = 30,
     seed: int = 0,
     max_cost_usd: float | None = None,
-    pass_threshold: float | Mapping[str, float] = PASS_THRESHOLD,
+    pass_threshold: float | Mapping[str, float] | None = None,
     concurrency: int = 8,
     alpha: float = 0.05,
 ) -> list[MetricCheck]:
@@ -255,6 +255,7 @@ async def acheck_metric(
             n=len(plan.originals),
             n_good=plan.n_good,
             confidence=1 - alpha,
+            threshold=plan.threshold,
             assumed=plan.assumed,
             results=found,
             judge_calls=ledger.run.judge_calls,
@@ -284,7 +285,7 @@ def check_metric(
     n: int = 30,
     seed: int = 0,
     max_cost_usd: float | None = None,
-    pass_threshold: float | Mapping[str, float] = PASS_THRESHOLD,
+    pass_threshold: float | Mapping[str, float] | None = None,
     concurrency: int = 8,
 ) -> list[MetricCheck]:
     """Damage up to n good outputs of `run` in known ways and see whether each metric notices.

@@ -79,7 +79,7 @@ def rejudge(
     result = asyncio.run(_closing(work, providers))
 
     names = {s.metric for s in result.scores}
-    thresholds = {k: v for k, v in configured.thresholds.items() if k in names} or 0.5
+    thresholds = {k: v for k, v in configured.thresholds.items() if k in names}
     critical = [m for m in configured.critical if m in names]
     reports = trust_report(result, critical=critical, pass_threshold=thresholds)
     minimum = {k: v for k, v in configured.min_pass_rates.items() if k in names}
@@ -146,7 +146,7 @@ def check(
         metrics = [m for m in metrics if m.name in scored]
         if not metrics:
             raise ValueError(f"run {found.id} has no scores of any metric of {config}")
-    thresholds = {k: v for k, v in configured.thresholds.items() if k in scored} or 0.5
+    thresholds = {k: v for k, v in configured.thresholds.items() if k in scored}
     options: dict[str, Any] = {
         "perturbations": perturbation,
         "n": n,

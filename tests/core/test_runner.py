@@ -2,9 +2,10 @@
 
 import asyncio
 import functools
+import hashlib
 
 from judgeleague.core.runner import current_repeat, run_app
-from judgeleague.core.types import TestCase
+from judgeleague.core.types import Attachment, Step, TestCase
 
 
 def _run(app, jobs, **options):
@@ -53,3 +54,43 @@ def test_an_app_cannot_change_the_case_and_bad_results_are_errors():
     _, (sample,) = _run(app, [(case, 0)])
     assert case.metadata == {"k": 1}
     assert sample.error == "TypeError: the app returned int, not a str or dict"
+
+
+def _image(uri, **fields):
+    return {"kind": "image", "uri": str(uri), "mime": "image/png", **fields}
+
+
+def test_local_attachments_get_the_digest_of_what_the_app_left(tmp_path):
+    path = tmp_path / "out.png"
+    shared = Attachment(**_image(path))
+
+    def app(case):
+        path.write_bytes(case.id.encode())
+        step = Step(kind="action", attachments=[shared])
+        return {"output": "x", "attachments": [shared, _image(path)], "steps": [step]}
+
+    jobs = [(TestCase(id=i, input="q"), 0) for i in ("a", "b")]
+    _, samples = _run(app, jobs, concurrency=1)
+    for sample in samples:
+        files = [*sample.attachments, *sample.steps[0].attachments]
+        wanted = hashlib.sha256(sample.test_case_id.encode()).hexdigest()
+        assert [f.sha256 for f in files] == [wanted] * 3
+    assert shared.sha256 is None  # the app's own object is left alone
+
+
+def test_declared_digest_remote_and_unreadable_files_are_left_alone(tmp_path):
+    (tmp_path / "out.png").write_bytes(b"new")
+    given = [
+        _image(tmp_path / "out.png", sha256="0" * 64),
+        _image(tmp_path / "missing.png"),
+        _image(tmp_path),  # a folder
+        _image("bad\0name.png"),
+        _image("https://example.com/a.png"),
+    ]
+
+    def app(case):
+        return {"output": "x", "attachments": given}
+
+    _, (sample,) = _run(app, [(TestCase(id="a", input="q"), 0)])
+    assert sample.error is None
+    assert [f.sha256 for f in sample.attachments] == ["0" * 64, None, None, None, None]

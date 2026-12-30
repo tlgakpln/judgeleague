@@ -16,10 +16,10 @@ from judgeleague.core.report_types import (
 )
 from judgeleague.core.types import Run, TestCase
 from judgeleague.trust.collect import (
-    PASS_THRESHOLD,
     ScoredCase,
     check_names,
     collect_scores,
+    kinds_of,
     thresholds_for,
 )
 from judgeleague.trust.dist import t_quantile
@@ -118,6 +118,7 @@ def _metric(
     item = MetricComparison(
         metric=name,
         verdict=result.verdict,
+        threshold=threshold,
         n=result.n,
         method=result.method,
         useful_difference=useful,
@@ -255,7 +256,7 @@ def compare(
     candidate: Run,
     *,
     critical: Iterable[str] = (),
-    pass_threshold: float | Mapping[str, float] = PASS_THRESHOLD,
+    pass_threshold: float | Mapping[str, float] | None = None,
     useful_difference: float = USEFUL_DIFFERENCE,
     max_latency_ms: float | None = None,
     max_cost_usd: float | None = None,
@@ -267,7 +268,9 @@ def compare(
     before, after = collect_scores(baseline), collect_scores(candidate)
     critical = {critical} if isinstance(critical, str) else set(critical)
     check_names(critical, before.keys() | after.keys(), "critical")
-    thresholds = thresholds_for(before.keys() | after.keys(), pass_threshold)
+    thresholds = thresholds_for(
+        before.keys() | after.keys(), pass_threshold, kinds_of(candidate, baseline)
+    )
     common = sorted(_case_ids(baseline) & _case_ids(candidate))
     groups = {c.id: c.group for c in [*baseline.cases, *candidate.cases]}
     shared = sorted(before.keys() & after.keys())

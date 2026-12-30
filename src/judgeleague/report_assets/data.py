@@ -9,7 +9,7 @@ from judgeleague.comparison import input_start
 from judgeleague.core.report_types import RunComparison
 from judgeleague.core.types import Attachment, Run, Sample, Score, TestCase
 from judgeleague.report_assets.text import visible
-from judgeleague.trust.collect import collect_scores, thresholds_for
+from judgeleague.trust.collect import collect_scores, kinds_of, thresholds_for
 
 _PREVIEW = 160
 Media = Callable[[Attachment], str | None]
@@ -143,13 +143,13 @@ def case_data(
     run: Run,
     baseline: Run | None,
     comparison: RunComparison | None,
-    pass_threshold: float | Mapping[str, float],
+    pass_threshold: float | Mapping[str, float] | None,
     content: bool,
     media: Media | None = None,
 ) -> list[dict]:
     """One dict per case of the run: flags, largest change and every repeat."""
     scored = collect_scores(run)
-    thresholds = thresholds_for(scored, pass_threshold) if scored else {}
+    thresholds = thresholds_for(scored, pass_threshold, kinds_of(run, baseline)) if scored else {}
     cases = {case.id: case for case in run.cases}
     own, scores = _samples(run)
     before, before_scores = _samples(baseline) if baseline else ({}, {})

@@ -27,15 +27,15 @@ src/judgeleague/cli_base.py — What the commands share: the typer app, error ha
   L97-101 def settings(config: Path)
   L104-105 def store_path(config: Path) -> Path
 src/judgeleague/cli_calibrate.py — judgeleague label, report and calibrate: human labels for a stored run.
-  L35-61 def label(run: RunArgument, out: Annotated[Path, typer.Option(help="File to write.")] = Path("labels.csv"), n: Annotated[int, typer.Option("--n", min=1, help="Cases to draw.")] = 50, metric: Annotated[ str | None, typer.Option(help="Draw among the cases this metric scored.") ] = None, seed: Annotated[int, typer.Option(help="Another seed draws other cases.")] = 0, delimiter: Annotated[ str, typer.Option(help='Column separator; many spreadsheets need ";".') ] = ",", config: ConfigOption = Path(CONFIG)) -> None
-  L64-105 def report(run: RunArgument, labels: Annotated[ Path | None, typer.Option(help="The filled labels file (CSV with id and label).") ] = None, metric: Annotated[ str | None, typer.Option(help="Metric the labels are about, if the run has several.") ] = None, config: ConfigOption = Path(CONFIG), as_json: JsonOption = False) -> None
-  L108-160 def calibrate(run: RunArgument, labels: LabelsOption, metric: Annotated[ list[str] | None, typer.Option(help="Judge metric of CONFIG to compare; default: all of them."), ] = None, seed: Annotated[int, typer.Option(help="How the labels are split.")] = 0, max_cost: Annotated[float | None, typer.Option(help="Stop at this cost in USD.")] = None, config: ConfigOption = Path(CONFIG), as_json: JsonOption = False) -> None
+  L35-76 def label(run: RunArgument, out: Annotated[Path, typer.Option(help="File to write.")] = Path("labels.csv"), n: Annotated[int, typer.Option("--n", min=1, help="Cases to draw.")] = 50, metric: Annotated[ str | None, typer.Option(help="Draw among the cases this metric scored.") ] = None, seed: Annotated[int, typer.Option(help="Another seed draws other cases.")] = 0, delimiter: Annotated[ str, typer.Option(help='Column separator; many spreadsheets need ";".') ] = ",", config: ConfigOption = Path(CONFIG)) -> None
+  L79-120 def report(run: RunArgument, labels: Annotated[ Path | None, typer.Option(help="The filled labels file (CSV with id and label).") ] = None, metric: Annotated[ str | None, typer.Option(help="Metric the labels are about, if the run has several.") ] = None, config: ConfigOption = Path(CONFIG), as_json: JsonOption = False) -> None
+  L123-175 def calibrate(run: RunArgument, labels: LabelsOption, metric: Annotated[ list[str] | None, typer.Option(help="Judge metric of CONFIG to compare; default: all of them."), ] = None, seed: Annotated[int, typer.Option(help="How the labels are split.")] = 0, max_cost: Annotated[float | None, typer.Option(help="Stop at this cost in USD.")] = None, config: ConfigOption = Path(CONFIG), as_json: JsonOption = False) -> None
 src/judgeleague/cli_check.py — judgeleague rejudge and check: score a stored run again, and test its metrics.
   L50-113 def rejudge(run: RunArgument, metric: _MetricOption = None, max_cost: _CostOption = None, config: ConfigOption = Path(CONFIG), as_json: JsonOption = False) -> None
   L116-184 def check(run: RunArgument, metric: _MetricOption = None, perturbation: Annotated[ list[str] | None, typer.Option( help="Change to try, repeatable. For a rubric or custom metric it must lower " "the score (controls excepted)." ), ] = None, n: Annotated[int, typer.Option("--n", min=1, help="Good outputs to damage.")] = 30, seed: Annotated[int, typer.Option(help="Another seed draws other outputs.")] = 0, max_cost: _CostOption = None, config: ConfigOption = Path(CONFIG), as_json: JsonOption = False) -> None
 src/judgeleague/cli_serve.py — judgeleague serve: browse the stored runs in a browser, on this machine only.
-  L110-141 def make_server(config: Path, port: int) -> ThreadingHTTPServer
-  L144-163 def serve(config: ConfigOption = Path(CONFIG), port: Annotated[int, typer.Option(min=0, max=65535, help="Port on this machine.")] = 8765, open_it: Annotated[bool, typer.Option("--open/--no-open", help="Open in the browser.")] = True) -> None
+  L135-166 def make_server(config: Path, port: int) -> ThreadingHTTPServer
+  L169-188 def serve(config: ConfigOption = Path(CONFIG), port: Annotated[int, typer.Option(min=0, max=65535, help="Port on this machine.")] = 8765, open_it: Annotated[bool, typer.Option("--open/--no-open", help="Open in the browser.")] = True) -> None
 src/judgeleague/cli_synth.py — judgeleague synth: a synthetic test set from documents.
   L17-88 def synth(documents: Annotated[list[Path], typer.Argument(help=".txt or .md files.")], provider: Annotated[ str, typer.Option(help="Writer model: kind:model, or a name under providers in --config."), ], n: Annotated[int, typer.Option("--n", min=1, help="Test cases wanted.")] = 20, lang: Annotated[str, typer.Option(help="Language of the questions: en or tr.")] = "en", out: Annotated[ Path, typer.Option(help="New .jsonl, .csv or .yaml file; never overwritten.") ] = Path("testset.jsonl"), seed: Annotated[int, typer.Option(help="Another seed draws other passages.")] = 0, chunk_size: Annotated[int, typer.Option(min=100, help="Characters per passage.")] = 1500, no_verify: Annotated[ bool, typer.Option("--no-verify", help="Do not have each question answered again.") ] = False, max_cost: Annotated[float | None, typer.Option(help="Stop at this cost in USD.")] = None, config: Annotated[ Path, typer.Option("--config", help="File whose providers --provider may name.") ] = Path(CONFIG)) -> None
 src/judgeleague/cli_tools.py — judgeleague plan and judgeleague clean.
@@ -48,7 +48,7 @@ src/judgeleague/cli_view.py — judgeleague view: a stored run as one HTML file.
   L48-110 def view(run: RunArgument, compare_to: Annotated[ str | None, typer.Option(metavar="REF", help="Run or baseline file to compare with.") ] = None, labels: Annotated[ Path | None, typer.Option(help="The filled labels file (CSV with id and label).") ] = None, metric: Annotated[ str | None, typer.Option(help="Metric the labels are about, if the run has several.") ] = None, config: ConfigOption = Path(CONFIG), out: Annotated[ Path | None, typer.Option(help="File to write; default .judgeleague/report-ID.html next to CONFIG."), ] = None, no_outputs: Annotated[ bool, typer.Option( "--no-outputs", help="Leave out inputs, outputs, contexts, steps and reasons, to share the file.", ), ] = False, open_it: Annotated[ bool | None, typer.Option("--open/--no-open", help="Open in the browser; default: only on a terminal."), ] = None) -> None
 src/judgeleague/comparison.py — Compare two runs case by case: did it get worse, or is it chance?
   L34-46 def input_start(case: TestCase | None, limit: int) -> str
-  L253-323 def compare(baseline: Run, candidate: Run, *, critical: Iterable[str] = (), pass_threshold: float | Mapping[str, float] = PASS_THRESHOLD, useful_difference: float = USEFUL_DIFFERENCE, max_latency_ms: float | None = None, max_cost_usd: float | None = None, alpha: float = 0.05) -> RunComparison
+  L254-326 def compare(baseline: Run, candidate: Run, *, critical: Iterable[str] = (), pass_threshold: float | Mapping[str, float] | None = None, useful_difference: float = USEFUL_DIFFERENCE, max_latency_ms: float | None = None, max_cost_usd: float | None = None, alpha: float = 0.05) -> RunComparison
 src/judgeleague/config.py — judgeleague.yaml: the dataset, app and metrics of an evaluation, validated.
   L104-241 class Config(_Section)
     L137-140 def metric_names(self) -> list[str]
@@ -80,22 +80,23 @@ src/judgeleague/core/lockfile.py — eval.lock: what produced the scores, writte
   L83-91 def merge_locks(locks: Sequence[dict]) -> dict
   L161-191 def diff_locks(old: dict, new: dict) -> tuple[list[str], list[str]]
 src/judgeleague/core/report_types.py — Report models: trust report, calibration, pass rates, comparison; None means "not measured".
-  L19-70 class TrustReport(_ReportModel)
-  L73-92 class JudgeTrial(_ReportModel)
-  L95-111 class CalibrationReport(_ReportModel)
-  L114-125 class PerturbationResult(_ReportModel)
-  L128-166 class MetricCheck(_ReportModel)
-    L147-156 def weak(self) -> list[PerturbationResult]
-    L158-166 def measured(self) -> bool
-  L169-179 class PassRate(_ReportModel)
-  L182-195 class CaseChange(_ReportModel)
-  L198-226 class MetricComparison(_ReportModel)
-  L229-244 class UsageComparison(_ReportModel)
-  L247-261 class RunComparison(_ReportModel)
+  L19-71 class TrustReport(_ReportModel)
+  L74-93 class JudgeTrial(_ReportModel)
+  L96-112 class CalibrationReport(_ReportModel)
+  L115-126 class PerturbationResult(_ReportModel)
+  L129-168 class MetricCheck(_ReportModel)
+    L149-158 def weak(self) -> list[PerturbationResult]
+    L160-168 def measured(self) -> bool
+  L171-182 class PassRate(_ReportModel)
+  L185-198 class CaseChange(_ReportModel)
+  L201-230 class MetricComparison(_ReportModel)
+  L233-248 class UsageComparison(_ReportModel)
+  L251-265 class RunComparison(_ReportModel)
 src/judgeleague/core/runner.py — Call the app on test cases: a worker pool, timeouts, errors kept as samples; no metrics.
-  L28-30 def current_repeat() -> int
-  L86-109 async def call_app(app: App, case: TestCase, run_idx: int, timeout: float | None) -> Sample
-  L112-144 async def run_app(app: App, jobs: Sequence[tuple[TestCase, int]], on_sample: Callable[[TestCase, Sample], Awaitable[None]], *, concurrency: int = 8, timeout: float | None = None, stop: Callable[[], bool] = lambda: False) -> bool
+  L30-32 def current_repeat() -> int
+  L104-124 def shared_file_notice(pairs: Iterable[tuple[TestCase, Sample]]) -> str | None
+  L142-167 async def call_app(app: App, case: TestCase, run_idx: int, timeout: float | None) -> Sample
+  L170-202 async def run_app(app: App, jobs: Sequence[tuple[TestCase, int]], on_sample: Callable[[TestCase, Sample], Awaitable[None]], *, concurrency: int = 8, timeout: float | None = None, stop: Callable[[], bool] = lambda: False) -> bool
 src/judgeleague/core/types.py — All pydantic data models shared across judgeleague.
   L58-82 class Attachment(_Model)
     L66-69 def is_remote(self) -> bool
@@ -117,13 +118,13 @@ src/judgeleague/core/types.py — All pydantic data models shared across judgele
   L295-304 class RunSummary(_Model)
 src/judgeleague/execution.py — One run: call, score, store sample by sample, stop at the cost limit, resume, eval.lock.
   L26-37 class BudgetExceededError(Exception)
-  L75-190 async def execute(cases: list[TestCase], app: App, metrics: Sequence[Metric], *, repeats: int, name: str | None, concurrency: int, timeout: float | None, store: Store | None, resume: str | None, max_cost_usd: float | None, on_progress: Progress | None, canary: bool, verdicts: dict | None = None, earlier: float = 0.0) -> Run
-  L193-229 class LockFile
-    L208-214 def compare(self, run: Run) -> None
-    L216-229 def close(self, store: Store | None) -> None
-  L232-270 def run_sync(start: Callable[[], Coroutine[object, object, _T]]) -> _T
+  L75-193 async def execute(cases: list[TestCase], app: App, metrics: Sequence[Metric], *, repeats: int, name: str | None, concurrency: int, timeout: float | None, store: Store | None, resume: str | None, max_cost_usd: float | None, on_progress: Progress | None, canary: bool, verdicts: dict | None = None, earlier: float = 0.0) -> Run
+  L196-232 class LockFile
+    L211-217 def compare(self, run: Run) -> None
+    L219-232 def close(self, store: Store | None) -> None
+  L235-273 def run_sync(start: Callable[[], Coroutine[object, object, _T]]) -> _T
 src/judgeleague/html_report.py — One self-contained HTML file about a run: no server, no external request.
-  L45-112 def to_html(run: Run, *, baseline: Run | None = None, reports: Sequence[TrustReport] | None = None, comparison: RunComparison | None = None, checks: Sequence[MetricCheck] = (), title: str | None = None, pass_threshold: float | Mapping[str, float] = 0.5, include_content: bool = True, media: Media | None = None) -> str
+  L45-112 def to_html(run: Run, *, baseline: Run | None = None, reports: Sequence[TrustReport] | None = None, comparison: RunComparison | None = None, checks: Sequence[MetricCheck] = (), title: str | None = None, pass_threshold: float | Mapping[str, float] | None = None, include_content: bool = True, media: Media | None = None) -> str
   L122-128 def save_html(run: Run, path: str | Path, **options: Any) -> Path
 src/judgeleague/importers/__init__.py — load_results(): read the result file of any tool as a Run and human labels.
   L13-64 def load_results(path: str | Path, *, format: str = "auto", scores: list[str] | None = None, labels: dict[str, str] | None = None, columns: dict[str, str] | None = None, encoding: str = "utf-8-sig", scale: tuple[float, float] | None = None, judge: str | bool | None = None) -> tuple[Run, dict[str, dict[str, int]]]
@@ -161,6 +162,9 @@ src/judgeleague/integrations/pytest_plugin.py — pytest plugin: assert_eval() f
   L24-25 def pytest_configure(config: pytest.Config) -> None
   L28-30 def pytest_unconfigure(config: pytest.Config) -> None
   L104-187 def assert_eval(dataset=None, app=None, metrics=None, *, run=None, baseline: str | Path | None = None, min_pass_rate=None, critical=(), pass_threshold=None, **evaluate_options: Any)
+src/judgeleague/label_page.py — The page next to a labels file: every row with its pictures and recordings.
+  L12-26 def file_problem(attachment: Attachment) -> str | None
+  L65-88 def label_page_html(drawn: Sequence[tuple[dict, list[LabelFile]]], labels_name: str) -> str
 src/judgeleague/metrics/__init__.py — Metrics; importing this package registers the built-in kinds.
 src/judgeleague/metrics/agent.py — Metrics on what an agent did: its tool calls and steps, the goal and the conversation.
   L35-135 class ToolCorrectness(BaseMetric)
@@ -216,9 +220,10 @@ src/judgeleague/metrics/rubric.py — Judge metrics for any kind of app: rubric 
   L75-86 class Correctness(JudgeMetric)
 src/judgeleague/metrics/safety.py — Safety judge metrics: toxicity.
   L9-23 class Toxicity(JudgeMetric)
-src/judgeleague/metrics/similarity.py — Edit similarity and word accuracy against the expected answer, without a model.
+src/judgeleague/metrics/similarity.py — Edit similarity, word and character accuracy against the expected answer, without a model.
   L41-73 class Similarity(ExactMatch)
-  L82-109 class WordAccuracy(BaseMetric)
+  L112-124 class WordAccuracy(_ErrorRate)
+  L127-140 class CharacterAccuracy(_ErrorRate)
 src/judgeleague/pipeline.py — evaluate(): app, metrics, store and eval.lock put together.
   L50-65 def estimate(dataset: Dataset, metrics: Iterable[Metric], repeats: int = 1) -> dict[str, int]
   L105-146 async def aevaluate(dataset: Dataset, app: App, metrics: Iterable[Metric], *, repeats: int = 1, name: str | None = None, concurrency: int = 8, timeout: float | None = None, store: str | Path | Store | None = _STORE, lock: str | Path | None = "eval.lock", update_lock: bool = False, resume: str | None = None, max_cost_usd: float | None = None, on_progress: Progress | None = None, canary: bool = False) -> Run
@@ -256,9 +261,9 @@ src/judgeleague/providers/runtime.py — What a provider keeps per event loop: H
 src/judgeleague/rejudging.py — Score the stored inputs and outputs of a run again, without calling the app.
   L26-86 async def arejudge(run: Run, metrics: Iterable[Metric], *, name: str | None = None, concurrency: int = 8, store: str | Path | Store | None = None, max_cost_usd: float | None = None, on_progress: Progress | None = None) -> Run
 src/judgeleague/render.py — Plain-text and JSON output of trust reports, calibrations and run comparisons.
-  L197-211 def pass_rates_text(rates: Sequence[PassRate]) -> str
-  L228-241 def to_text(result: _Result, *, compared: bool = False) -> str
-  L244-256 def to_json(result: _Result) -> str
+  L198-214 def pass_rates_text(rates: Sequence[PassRate]) -> str
+  L231-244 def to_text(result: _Result, *, compared: bool = False) -> str
+  L247-259 def to_json(result: _Result) -> str
 src/judgeleague/render_base.py — Shared pieces of the text output: safe, narrow lines and missing values.
   L12-18 def safe(text: str) -> str
   L21-29 def wrap(text: str, indent: str = "") -> list[str]
@@ -267,19 +272,20 @@ src/judgeleague/render_base.py — Shared pieces of the text output: safe, narro
   L47-50 def span(low: float | None, high: float | None, spec: str = ".2f") -> str
   L53-56 def listed(items: Sequence[str]) -> str
 src/judgeleague/render_trust.py — Text of a trust report and of a judge calibration.
-  L48-137 def trust_lines(reports: Sequence[TrustReport], *, compared: bool = False) -> list[str]
-  L152-197 def check_lines(checks: Sequence[MetricCheck]) -> list[str]
-  L208-260 def calibration_lines(result: CalibrationReport) -> list[str]
+  L19-23 def pass_mark(report: TrustReport) -> str | None
+  L56-147 def trust_lines(reports: Sequence[TrustReport], *, compared: bool = False) -> list[str]
+  L162-207 def check_lines(checks: Sequence[MetricCheck]) -> list[str]
+  L218-270 def calibration_lines(result: CalibrationReport) -> list[str]
 src/judgeleague/report_assets/__init__.py — Parts of the HTML report: data, page sections, style sheet and script.
 src/judgeleague/report_assets/data.py — The case list of the HTML report as plain data for its script.
   L18-20 def has_content(run: Run) -> bool
   L59-61 def preview(case: TestCase | None) -> str
-  L142-181 def case_data(run: Run, baseline: Run | None, comparison: RunComparison | None, pass_threshold: float | Mapping[str, float], content: bool, media: Media | None = None) -> list[dict]
+  L142-181 def case_data(run: Run, baseline: Run | None, comparison: RunComparison | None, pass_threshold: float | Mapping[str, float] | None, content: bool, media: Media | None = None) -> list[dict]
 src/judgeleague/report_assets/sections.py — HTML of the parts that stay readable without JavaScript.
   L43-51 def headline(reports: Sequence[TrustReport], comparison: RunComparison | None) -> str
-  L120-150 def metrics(reports: Sequence[TrustReport]) -> str
-  L183-218 def comparison_section(result: RunComparison, where: dict[str, tuple[int, str]]) -> str
-  L228-289 def facts(run: Run, baseline: Run | None) -> str
+  L122-152 def metrics(reports: Sequence[TrustReport]) -> str
+  L185-220 def comparison_section(result: RunComparison, where: dict[str, tuple[int, str]]) -> str
+  L230-291 def facts(run: Run, baseline: Run | None) -> str
 src/judgeleague/report_assets/text.py — Make outside text harmless inside the HTML report.
   L13-15 def visible(text: str) -> str
   L18-20 def esc(value: object) -> str
@@ -296,7 +302,7 @@ src/judgeleague/scoring.py — Judge one sample with every metric and keep accou
   L147-150 def as_score(result: MetricResult, metric: Metric, sample: Sample) -> Score
 src/judgeleague/serve_page.py — The first page of judgeleague serve: the owl's verdict, every metric and the list of runs.
   L22-30 class Overview
-  L151-166 def overview_html(view: Overview) -> str
+  L153-168 def overview_html(view: Overview) -> str
 src/judgeleague/store.py — SQLite persistence for runs, cases, samples and scores.
   L45-186 class Store
     L86-110 def save_run(self, run: Run, overwrite: bool = False) -> None
@@ -325,19 +331,21 @@ src/judgeleague/trust/bias.py — Bias hints from stored data only: longer answe
   L92-104 def family_hint(judges: Iterable[str], models: Iterable[str]) -> tuple[bool, str | None]
 src/judgeleague/trust/calibration.py — calibrate(): pick a judge on one half of the human labels and measure it on the other.
   L26-36 def split_cases(strata: Mapping[str, int], seed: int = 0) -> tuple[set[str], set[str]]
-  L115-200 async def acalibrate(run: Run, labels: Mapping[str, int], judges: Mapping[str, Metric], *, pass_threshold: float | Mapping[str, float] = PASS_THRESHOLD, seed: int = 0, concurrency: int = 8, max_cost_usd: float | None = None, alpha: float = 0.05) -> CalibrationReport
-  L264-280 def calibrate(run: Run, labels: Mapping[str, int], judges: Mapping[str, Metric], **options: Any) -> CalibrationReport
+  L115-202 async def acalibrate(run: Run, labels: Mapping[str, int], judges: Mapping[str, Metric], *, pass_threshold: float | Mapping[str, float] | None = None, seed: int = 0, concurrency: int = 8, max_cost_usd: float | None = None, alpha: float = 0.05) -> CalibrationReport
+  L266-282 def calibrate(run: Run, labels: Mapping[str, int], judges: Mapping[str, Metric], **options: Any) -> CalibrationReport
 src/judgeleague/trust/collect.py — Scores of a run arranged by metric and case, and per-case pass rates.
-  L14-26 class ScoredSample
-    L22-26 def value(self) -> float | None
-  L29-53 class ScoredCase
-    L40-43 def slots(self) -> list[float | None]
-    L45-48 def values(self) -> list[float]
-    L50-53 def filled(self, value: float) -> list[float]
-  L56-88 def collect_scores(run: Run) -> dict[str, dict[str, ScoredCase]]
-  L91-99 def thresholds_for(names: Iterable[str], pass_threshold: float | Mapping[str, float]) -> dict[str, float]
-  L102-105 def check_names(given: Iterable[str], known: Iterable[str], what: str) -> None
-  L108-142 def pass_rates(run: Run, *, min_pass_rate: float | Mapping[str, float] = 1.0, pass_threshold: float | Mapping[str, float] = PASS_THRESHOLD) -> list[PassRate]
+  L17-29 class ScoredSample
+    L25-29 def value(self) -> float | None
+  L32-56 class ScoredCase
+    L43-46 def slots(self) -> list[float | None]
+    L48-51 def values(self) -> list[float]
+    L53-56 def filled(self, value: float) -> list[float]
+  L59-91 def collect_scores(run: Run) -> dict[str, dict[str, ScoredCase]]
+  L94-101 def kinds_of(*runs: Run | None) -> dict[str, str]
+  L104-110 def check_threshold(pass_threshold: float | Mapping[str, float] | None) -> None
+  L113-128 def thresholds_for(names: Iterable[str], pass_threshold: float | Mapping[str, float] | None, kinds: Mapping[str, str]) -> dict[str, float]
+  L131-134 def check_names(given: Iterable[str], known: Iterable[str], what: str) -> None
+  L137-172 def pass_rates(run: Run, *, min_pass_rate: float | Mapping[str, float] = 1.0, pass_threshold: float | Mapping[str, float] | None = None) -> list[PassRate]
 src/judgeleague/trust/correction.py — Correct a judge's mean score with human labels on a random subset of the cases.
   L25-37 class Correction
   L40-98 def corrected_bounds(judge_all: np.ndarray, judge: np.ndarray, human: np.ndarray, alpha: float = 0.05, tune: bool = True, codes_all: np.ndarray | None = None, codes: np.ndarray | None = None)
@@ -354,13 +362,14 @@ src/judgeleague/trust/label_report.py — What human labels and stored outputs a
   L55-75 def add_bias(report: TrustReport, scored: list[ScoredCase], paired: dict, outputs: Mapping[str, str], judges: set[str], models: set[str]) -> None
   L78-100 def add_labels(report: TrustReport, scored: list[ScoredCase], labelled: tuple[str, list], cases: dict[str, ScoredCase], threshold: float, alpha: float) -> tuple[dict, str | None]
 src/judgeleague/trust/labels.py — Human labels: checks, agreement with the judge, and the file a person fills in.
-  L20-42 def check_labels(metric: str, given: Mapping[str, int], scale: str | None, owners: Mapping[str, str], cases) -> tuple[str, list[tuple[str, str | None, int]]]
-  L45-49 def judged_value(case: ScoredCase, sample_id: str | None) -> float | None
-  L52-54 def on_scale(value: float, scale: str, threshold: float) -> int
-  L57-72 def agreement_over(scale: str, items: list, cases: Mapping[str, ScoredCase], threshold: float, alpha: float = 0.05) -> tuple[Agreement, int]
-  L110-138 def sample_for_labeling(run: Run, n: int, seed: int = 0, metric: str | None = None) -> list[dict]
-  L149-166 def write_labels_file(rows: Iterable[Mapping], path: str | Path, overwrite: bool = False, delimiter: str = ",") -> Path
-  L169-226 def read_labels(path: str | Path, run: Run | None = None, encoding: str = "utf-8-sig") -> dict[str, int]
+  L24-46 def check_labels(metric: str, given: Mapping[str, int], scale: str | None, owners: Mapping[str, str], cases) -> tuple[str, list[tuple[str, str | None, int]]]
+  L49-53 def judged_value(case: ScoredCase, sample_id: str | None) -> float | None
+  L56-58 def on_scale(value: float, scale: str, threshold: float) -> int
+  L61-76 def agreement_over(scale: str, items: list, cases: Mapping[str, ScoredCase], threshold: float, alpha: float = 0.05) -> tuple[Agreement, int]
+  L139-146 def sample_for_labeling(run: Run, n: int, seed: int = 0, metric: str | None = None) -> list[dict]
+  L149-176 def draw_for_labeling(run: Run, n: int, seed: int = 0, metric: str | None = None, check: FileCheck | None = None) -> list[tuple[dict, list[LabelFile]]]
+  L187-211 def write_labels_file(rows: Iterable[Mapping], path: str | Path, overwrite: bool = False, delimiter: str = ",") -> Path
+  L214-271 def read_labels(path: str | Path, run: Run | None = None, encoding: str = "utf-8-sig") -> dict[str, int]
 src/judgeleague/trust/paired.py — Paired comparison of two runs by case id, and Holm correction over metrics.
   L34-58 class Comparison
   L61-88 def paired_bounds(mean, deviations: np.ndarray, alpha: float)
@@ -370,9 +379,9 @@ src/judgeleague/trust/paired.py — Paired comparison of two runs by case id, an
   L156-194 def compare_paired(baseline: Mapping[str, Sequence[float]], candidate: Mapping[str, Sequence[float]], groups: Mapping[str, str | None] | None = None, alpha: float = 0.05) -> Comparison
   L197-219 def holm(comparisons: Mapping[str, Comparison], alpha: float = 0.05) -> dict[str, Comparison]
 src/judgeleague/trust/perturb.py — Test a metric: damage outputs it scored as good and count how often its score notices.
-  L130-141 def estimate_check(run: Run, metrics: Iterable[Metric], *, perturbations: Sequence[str] | None = None, n: int = 30, seed: int = 0, pass_threshold: float | Mapping[str, float] = PASS_THRESHOLD) -> int
-  L223-276 async def acheck_metric(run: Run, metrics: Iterable[Metric], *, perturbations: Sequence[str] | None = None, n: int = 30, seed: int = 0, max_cost_usd: float | None = None, pass_threshold: float | Mapping[str, float] = PASS_THRESHOLD, concurrency: int = 8, alpha: float = 0.05) -> list[MetricCheck]
-  L279-318 def check_metric(run: Run, metrics: Iterable[Metric], *, perturbations: Sequence[str] | None = None, n: int = 30, seed: int = 0, max_cost_usd: float | None = None, pass_threshold: float | Mapping[str, float] = PASS_THRESHOLD, concurrency: int = 8) -> list[MetricCheck]
+  L130-141 def estimate_check(run: Run, metrics: Iterable[Metric], *, perturbations: Sequence[str] | None = None, n: int = 30, seed: int = 0, pass_threshold: float | Mapping[str, float] | None = None) -> int
+  L223-277 async def acheck_metric(run: Run, metrics: Iterable[Metric], *, perturbations: Sequence[str] | None = None, n: int = 30, seed: int = 0, max_cost_usd: float | None = None, pass_threshold: float | Mapping[str, float] | None = None, concurrency: int = 8, alpha: float = 0.05) -> list[MetricCheck]
+  L280-319 def check_metric(run: Run, metrics: Iterable[Metric], *, perturbations: Sequence[str] | None = None, n: int = 30, seed: int = 0, max_cost_usd: float | None = None, pass_threshold: float | Mapping[str, float] | None = None, concurrency: int = 8) -> list[MetricCheck]
 src/judgeleague/trust/perturb_data.py — What the metric test expects of each metric kind, and the words it damages outputs with.
 src/judgeleague/trust/perturbations.py — Deterministic damage to a good output, and which metric kinds it must lower.
   L23-29 class Original
@@ -383,7 +392,7 @@ src/judgeleague/trust/power.py — Sample size planner: how many cases for a tar
   L84-129 def n_for_difference(mde: float, *, discordance: float | None = None, sd: float | None = None, ties: float = 0.0, largest: float = 1.0, power: float = 0.8, alpha: float = 0.05) -> int
   L132-143 def required_n(comparison: Comparison, mde: float, power: float = 0.8, alpha: float = 0.05) -> int
 src/judgeleague/trust/report.py — Trust report per metric: what was measured, how uncertain it is, and the verdict.
-  L240-323 def trust_report(run: Run, labels: Mapping[str, Mapping[str, int]] | None = None, critical: Iterable[str] = (), by: str | None = None, *, scales: Mapping[str, str] | None = None, pass_threshold: float | Mapping[str, float] = PASS_THRESHOLD, limits: Mapping[str, float] | None = None, alpha: float = 0.05, checks: Iterable[MetricCheck] = ()) -> list[TrustReport]
+  L240-324 def trust_report(run: Run, labels: Mapping[str, Mapping[str, int]] | None = None, critical: Iterable[str] = (), by: str | None = None, *, scales: Mapping[str, str] | None = None, pass_threshold: float | Mapping[str, float] | None = None, limits: Mapping[str, float] | None = None, alpha: float = 0.05, checks: Iterable[MetricCheck] = ()) -> list[TrustReport]
 src/judgeleague/trust/stats.py — Intervals for one metric: mean, invalid-score range and critical violation bound.
   L25-35 class Interval
   L38-47 class InvalidRange

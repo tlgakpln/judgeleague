@@ -7,7 +7,7 @@ import pytest
 from typer.testing import CliRunner
 
 from judgeleague.cli import app
-from judgeleague.core.types import Run, Sample, Score, TestCase
+from judgeleague.core.types import Attachment, Run, Sample, Score, TestCase
 from judgeleague.store import Store
 
 CONFIG = """\
@@ -84,3 +84,62 @@ def test_usage_errors(folder):
     result = _cli("calibrate", "last", "--labels", "labels.csv", "--metric", "nope", code=2)
     assert "no judge metric" in result.output
     _cli("label", "last", code=2)  # would replace labels.csv
+
+
+def _media_store(folder, *names):
+    files = {}
+    for name in names:
+        (folder / name).write_bytes(name.encode())
+        files[name] = Attachment.from_path(folder / name)
+    cases = [TestCase(id=name, input=f"about {name}") for name in names]
+    samples = [Sample(test_case_id=n, output="ok", attachments=[files[n]]) for n in names]
+    run = Run(id="media", config_hash="c", cases=cases, samples=samples)
+    Store(folder / ".judgeleague" / "runs.db").save_run(run)
+
+
+def test_label_writes_a_page_for_files(folder):
+    _media_store(folder, "a.png", "b.wav", "c.png")
+
+    result = _cli("label", "media")
+
+    assert "open labels.html" in result.stdout and "warning" not in result.stderr
+    page = (folder / "labels.html").read_text("utf-8")
+    assert "<img " in page and "<audio controls" in page
+    text = (folder / "labels.csv").read_text("utf-8-sig")
+    assert text.startswith("id,input,output,expected,files,label")
+
+
+def test_label_marks_missing_and_changed_files(folder):
+    _media_store(folder, "a.png", "b.png", "c.png")
+    (folder / "a.png").unlink()
+    (folder / "b.png").write_bytes(b"other")
+
+    result = _cli("label", "media")
+
+    assert "2 row(s) have a file that is missing or changed" in result.stderr
+    text = (folder / "labels.csv").read_text("utf-8-sig")
+    assert f"output: {folder / 'a.png'} (missing)" in text
+    assert f"output: {folder / 'b.png'} (changed since the run)" in text
+    assert (folder / "labels.html").read_text("utf-8").count("<img ") == 1
+
+
+def test_label_replaces_neither_file(folder):
+    _media_store(folder, "a.png")
+    (folder / "labels.html").write_text("mine", encoding="utf-8")
+    assert "already exists" in _cli("label", "media", code=2).output
+    assert not (folder / "labels.csv").exists()
+    (folder / "labels.html").unlink()
+    (folder / "labels.csv").write_text("mine", encoding="utf-8")
+    _cli("label", "media", code=2)
+    assert not (folder / "labels.html").exists()
+    assert "another suffix" in _cli("label", "media", "--out", "x.html", code=2).output
+
+
+def test_label_writes_no_page_for_text(folder):
+    (folder / "labels.html").write_text("mine", encoding="utf-8")
+
+    assert "labels.html" not in _cli("label", "last").output
+    assert (folder / "labels.html").read_text("utf-8") == "mine"
+    assert (
+        (folder / "labels.csv").read_text("utf-8-sig").startswith("id,input,output,expected,label")
+    )

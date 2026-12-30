@@ -11,8 +11,16 @@ from judgeleague.core.report_types import (
     TrustReport,
 )
 from judgeleague.render_base import MISSING, listed, number, row, span, wrap
+from judgeleague.trust.collect import PASS_THRESHOLD
 
 _VERDICTS = ("unreliable", "suspect", "unverified", "reliable")
+
+
+def pass_mark(report: TrustReport) -> str | None:
+    """The threshold in words; None for the usual one of a metric without a judge."""
+    if report.threshold is None or not (report.has_judge or report.threshold != PASS_THRESHOLD):
+        return None
+    return f"a score passes at {report.threshold:g}"
 
 
 def _name(report: TrustReport) -> str:
@@ -101,6 +109,8 @@ def trust_lines(reports: Sequence[TrustReport], *, compared: bool = False) -> li
         lines += ["", *wrap(f"{_name(r)}: {r.verdict}")]
         for reason in r.reasons:
             lines += wrap(f"- {reason}", "  ")
+        if mark := pass_mark(r):
+            lines += wrap(f"- {mark}", "  ")
         if r.worst_low is not None:
             lines += wrap(
                 f"- if invalid scores were all 0 or all 1: mean {r.worst_mean_low:.2f} .. "

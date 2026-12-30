@@ -124,9 +124,10 @@ def assert_eval(
     from judgeleague.baseline import save_baseline
     from judgeleague.pipeline import BudgetExceededError, evaluate
     from judgeleague.render import pass_rates_text
-    from judgeleague.trust.collect import PASS_THRESHOLD, pass_rates
+    from judgeleague.trust.collect import check_threshold, pass_rates
     from judgeleague.trust.report import trust_report
 
+    check_threshold(pass_threshold)
     if run is None:
         if dataset is None or app is None or metrics is None:
             raise ValueError("assert_eval needs dataset, app and metrics, or run=")
@@ -138,11 +139,10 @@ def assert_eval(
     elif (dataset, app, metrics) != (None, None, None) or evaluate_options:
         raise ValueError("give either run= or dataset, app, metrics and evaluate options")
 
-    threshold = PASS_THRESHOLD if pass_threshold is None else pass_threshold
     critical = [critical] if isinstance(critical, str) else list(critical)
     unmeasured = _unmeasured(run)
     broken = []
-    reports = trust_report(run, critical=critical, pass_threshold=threshold)
+    reports = trust_report(run, critical=critical, pass_threshold=pass_threshold)
     for report in reports:
         if report.critical_failed:
             broken.append(
@@ -150,7 +150,7 @@ def assert_eval(
                 f"cases: {_listed(cast(list[str], report.violating_cases))}"
             )
     if min_pass_rate is not None:
-        rates = pass_rates(run, min_pass_rate=min_pass_rate, pass_threshold=threshold)
+        rates = pass_rates(run, min_pass_rate=min_pass_rate, pass_threshold=pass_threshold)
         checked = min_pass_rate if isinstance(min_pass_rate, dict) else None
         rates = [
             r
@@ -171,7 +171,7 @@ def assert_eval(
         elif not path.exists():
             _warn(f"no baseline at {path}; create it with: pytest {_UPDATE}")
         else:
-            broken += _regressions(run, path, critical, threshold, unmeasured)
+            broken += _regressions(run, path, critical, pass_threshold, unmeasured)
 
     message = []
     if broken:

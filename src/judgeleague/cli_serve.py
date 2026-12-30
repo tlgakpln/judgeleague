@@ -1,6 +1,7 @@
 """judgeleague serve: browse the stored runs in a browser, on this machine only."""
 
 # Heavy modules are imported inside the functions, so that --help starts quickly.
+import functools
 import hashlib
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -39,11 +40,30 @@ def _files(run) -> dict:
 
 
 def _media_of(runs):
-    """For to_html(): the address of a file that one of these runs names and that still exists."""
+    """For to_html(): the address of a file that one of these runs names and that still exists.
+
+    A file that changed since the run gets none: it would show what was not judged.
+    """
+    from judgeleague.core.types import Attachment
+    from judgeleague.providers.files import digest_attachment
+
     known = {
         a.uri: f"/media?id={run.id}&file={key}" for run in runs for key, a in _files(run).items()
     }
-    return lambda item: known.get(item.uri) if Path(item.uri).is_file() else None
+
+    @functools.cache  # many cases may share one large recording
+    def unchanged(uri: str, sha256: str | None) -> bool:
+        try:
+            digest_attachment(Attachment(kind="data", uri=uri, mime="", sha256=sha256))
+        except ValueError:  # gone or changed
+            return False
+        return True
+
+    def address(item) -> str | None:
+        found = known.get(item.uri)
+        return found if found and unchanged(item.uri, item.sha256) else None
+
+    return address
 
 
 def _overview(store, runs, config: Path) -> str:
@@ -60,7 +80,7 @@ def _overview(store, runs, config: Path) -> str:
         reports = cli_view.reports_of(run, configured) if run.scores else []
         shown.append((run, {r.metric: r for r in reports if r.segment is None}))
     threshold = configured.thresholds if configured else {}
-    view = Overview(runs, shown, pass_threshold=threshold or 0.5)
+    view = Overview(runs, shown, pass_threshold=threshold)
     finished = [r for r in runs if r.complete]
     # Only a run of the same cases and metrics says whether the newest one broke something.
     same = [r for r in finished[1:] if r.config_hash == finished[0].config_hash]
@@ -90,7 +110,12 @@ def _page(path: str, query: dict, config: Path) -> tuple[bytes, str] | None:
         return None
     if path == "/media":
         item = _files(store.get_run(wanted)).get(query.get("file", [""])[0])
-        return (Path(item.uri).read_bytes(), item.mime) if item else None
+        if item is None:
+            return None
+        data = Path(item.uri).read_bytes()
+        if item.sha256 and hashlib.sha256(data).hexdigest() != item.sha256.lower():
+            return None  # changed since the run
+        return data, item.mime
     if path not in ("/run", "/compare") or (path == "/compare" and before not in known):
         return None
     configured = settings(config)

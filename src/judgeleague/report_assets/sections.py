@@ -8,7 +8,7 @@ from judgeleague.core.report_types import CaseChange, MetricComparison, RunCompa
 from judgeleague.core.types import Run
 from judgeleague.render import _comparison_text, _headline, _usage_line
 from judgeleague.render_base import MISSING, number, span
-from judgeleague.render_trust import _bias, _corrected, trust_lines
+from judgeleague.render_trust import _bias, _corrected, pass_mark, trust_lines
 from judgeleague.report_assets.text import esc
 
 _SIGNS = {
@@ -89,6 +89,8 @@ def _table(head: Sequence[str], rows: str, caption: str) -> str:
 
 def _reasons(r: TrustReport) -> list[str]:
     texts = list(r.reasons)
+    if mark := pass_mark(r):
+        texts.append(mark)
     if r.worst_low is not None:
         texts.append(
             f"if invalid scores were all 0 or all 1: mean {r.worst_mean_low:.2f} .. "

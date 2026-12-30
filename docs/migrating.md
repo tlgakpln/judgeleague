@@ -22,7 +22,8 @@ judgeleague audit results.csv
 judgeleague audit results.csv --label faithfulness=human   # a column of your own labels
 ```
 
-The sample fields and the metric columns are recognised. `noise_sensitivity` is
+The sample fields and the metric columns are recognised. An imported score passes at 0.5, also in a
+column named `faithfulness`; our own `faithfulness` passes at 1. `noise_sensitivity` is
 [lower is better](https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/noise_sensitivity/):
 turn it round first.
 

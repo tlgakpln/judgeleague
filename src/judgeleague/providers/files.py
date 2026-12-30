@@ -15,7 +15,7 @@ def digest_attachment(attachment: Attachment) -> str:
     except OSError as error:
         raise ValueError(f"cannot read attachment {attachment.uri}: {error.strerror}") from error
     if attachment.sha256 and digest != attachment.sha256.lower():
-        raise ValueError(f"attachment {attachment.uri} does not match its declared sha256")
+        raise ValueError(f"attachment {attachment.uri} changed since it was recorded (sha256)")
     return digest
 
 

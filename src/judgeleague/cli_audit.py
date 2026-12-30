@@ -189,12 +189,10 @@ def _audit(file, options, label_columns, by, critical, compare_to, rejudge, conf
         critical = [*critical, *(m for m in configured.critical if m in names - set(critical))]
         if thresholds or minimum or critical:
             say(f"thresholds and critical metrics also come from {config}", err=True)
-    reports = trust_report(
-        run, labels or None, critical=critical, by=by, pass_threshold=thresholds or 0.5
-    )
+    reports = trust_report(run, labels or None, critical=critical, by=by, pass_threshold=thresholds)
     rates = []
     if minimum:
-        found = pass_rates(run, min_pass_rate=minimum, pass_threshold=thresholds or 0.5)
+        found = pass_rates(run, min_pass_rate=minimum, pass_threshold=thresholds)
         rates = [r for r in found if r.metric in minimum and not r.ok]
     comparison = None
     if old:
@@ -203,7 +201,7 @@ def _audit(file, options, label_columns, by, critical, compare_to, rejudge, conf
             old,
             run,
             critical=[m for m in critical if m in both],
-            pass_threshold={k: v for k, v in thresholds.items() if k in both} or 0.5,
+            pass_threshold={k: v for k, v in thresholds.items() if k in both},
         )
 
     failed = bool(rates) or any(r.critical_failed for r in reports)

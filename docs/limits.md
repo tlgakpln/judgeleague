@@ -11,7 +11,7 @@ Read this before you rely on a number.
 - **One metric has been compared with people.** `faithfulness` with `gemini-3.5-flash-lite` caught
   64 of 75 answers with an unsupported passage and wrongly flagged 16 of 75 good ones
   ([how it was measured](metrics.md#compared-with-people)).
-  This needs `threshold: 1`; with the default 0.5 it caught 6. No other judge metric has been checked.
+  This is at its default threshold of 1; at 0.5 it caught 6. No other judge metric has been checked.
 - **Judge prompts are in English.** How well a judge handles other languages is not measured;
   `calibrate` shows it on your data.
 - **The `anthropic` and `openai` providers are not tested against the live APIs.**

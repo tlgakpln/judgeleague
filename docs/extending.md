@@ -65,6 +65,8 @@ assert create_metric("max_words", limit=9).limit == 9
 - The options are written to `eval.lock`, so they must be JSON data. An option whose name ends in
   `key`, `token`, `secret` or `password` is refused.
 - Change the class attribute `version` when the scoring logic changes.
+- A score of 0.5 or more passes. A metric whose kind is your own always starts from there: set
+  `threshold` in the YAML file or `pass_threshold` in Python to change it.
 
 To judge with your own criteria, do not write a class. Use `Rubric(criteria=..., provider=...)`.
 The judge prompts of the built-in metrics are files inside the package, so a subclass of

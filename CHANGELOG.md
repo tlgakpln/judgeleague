@@ -13,6 +13,11 @@ release with a `DeprecationWarning`.
   Before, it only warned, so a test passed with every answer wrong. Give each test its own
   baseline file; if you changed the cases or metrics on purpose, check the scores, then run
   `pytest --judgeleague-update-baseline`.
+- **Breaking:** `judgeleague run --compare-to` now ends with exit code 3 when nothing could be
+  compared (no case was scored in both runs), so a green CI can turn red. Before, it ended with 0
+  even with every answer wrong; `compare` and `audit --compare-to` already ended with 3. Check the
+  scores, then write a new baseline with `judgeleague run --save-baseline`, without `--compare-to`:
+  with it, no file is written in this case.
 - `assert_eval` warns when only some cases are compared, when a metric of the baseline was not run,
   when a shared metric could not be compared, and when `--judgeleague-update-baseline` writes one
   baseline file twice.

@@ -385,4 +385,5 @@ type; their content is not embedded. In Python: `to_html(run, ...)` and `save_ht
 | 3 | No answer: the run stopped unfinished (cost limit or interrupt), over 10% of the scores are invalid, or nothing could be compared. |
 
 `run --save-baseline` writes nothing, and leaves an older file as it is, when a metric could not be
-measured or the run is worse than `--compare-to`.
+measured, or when nothing could be compared with `--compare-to` or the run is worse than it. To
+replace a baseline on purpose after you changed the cases or metrics, leave out `--compare-to`.

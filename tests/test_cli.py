@@ -122,6 +122,58 @@ def test_an_unmeasured_run_that_is_also_worse_gives_one_reason(project, monkeypa
     assert result.stderr.count("baseline not saved") == 1
 
 
+NOTHING = "could not compare with judgeleague.baseline.json: no case was scored in both runs"
+AGAINST = ("run", "--compare-to", "judgeleague.baseline.json")
+
+
+def _baseline_then_cases(project, ids):
+    """Save a baseline of c0..c9, then give the dataset these ids."""
+    _cli("run", "--save-baseline")
+    rows = [{"id": name, "input": f"q {i}", "expected": f"c{i}"} for i, name in enumerate(ids)]
+    (project / "q.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+
+
+OTHER = [f"d{i}" for i in range(10)]
+
+
+def test_nothing_to_compare_exits_3(project):
+    _baseline_then_cases(project, OTHER)
+    baseline = project / "judgeleague.baseline.json"
+    good = baseline.read_bytes()
+
+    assert NOTHING in _cli(*AGAINST, code=3).stderr
+    result = _cli(*AGAINST, "--json", code=3)
+    assert json.loads(result.stdout)["exit_code"] == 3 and NOTHING in result.stderr
+    result = _cli(*AGAINST, "--save-baseline", code=3)
+
+    refused = "baseline not saved: nothing could be compared with judgeleague.baseline.json; "
+    assert refused + "to replace it on purpose, leave out --compare-to" in result.stderr
+    assert result.stderr.count("baseline not saved") == 1
+    assert baseline.read_bytes() == good
+
+
+def test_no_shared_metric_exits_3(project):
+    _cli("run", "--save-baseline")
+    (project / "judgeleague.yaml").write_text(YAML.replace("[exact]", "[contains]"))
+
+    assert NOTHING in _cli(*AGAINST, code=3).stderr
+
+
+def test_one_shared_case_is_a_comparison(project):
+    _baseline_then_cases(project, ["c0", *OTHER[1:]])
+
+    assert NOTHING not in _cli(*AGAINST, code=0).stderr
+
+
+def test_a_proven_failure_stays_exit_1_when_nothing_compared(project):
+    _baseline_then_cases(project, OTHER)
+    (project / "judgeleague.yaml").write_text(
+        YAML.replace("[exact]", "[{kind: exact, min_pass_rate: 1}]")
+    )
+
+    assert NOTHING in _cli(*AGAINST, code=1).stderr
+
+
 def test_json_has_only_json_on_stdout(project):
     result = _cli("run", "--json")
     payload = json.loads(result.stdout)

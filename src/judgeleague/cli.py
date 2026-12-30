@@ -63,6 +63,11 @@ def _failed(comparison) -> bool:
     )
 
 
+def _compared(comparison) -> bool:
+    """Whether at least one case was scored in both runs, on any metric."""
+    return any(m.n for m in comparison.metrics)
+
+
 class _RunCommand(TyperCommand):
     def parse_args(self, ctx, args):
         """Let --save-baseline be given without a path."""
@@ -188,6 +193,10 @@ def run(
             if why := next(filter(None, bad), None):
                 say(f"  the first one: {why[:300]}", err=True)
             code = code or 3
+    nothing_compared = comparison is not None and not _compared(comparison)
+    if nothing_compared:
+        say(f"could not compare with {compare_to}: no case was scored in both runs", err=True)
+        code = code or 3
 
     if as_json:
         payload = {
@@ -214,6 +223,12 @@ def run(
                 f"baseline not saved: could not measure {', '.join(unmeasured)}; see the first "
                 "error above. Fix the cause, or remove a metric that cannot work "
                 "from the configuration",
+                err=True,
+            )
+        elif nothing_compared:
+            say(
+                f"baseline not saved: nothing could be compared with {compare_to}; to replace it "
+                "on purpose, leave out --compare-to",
                 err=True,
             )
         elif comparison and any(m.verdict == "worse" for m in comparison.metrics):
@@ -272,6 +287,6 @@ def compare(
         )
     if _failed(result):
         raise typer.Exit(1)
-    if not any(m.n for m in result.metrics):
+    if not _compared(result):
         say("could not compare: no case was scored in both runs", err=True)
         raise typer.Exit(3)

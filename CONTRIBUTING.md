@@ -58,8 +58,7 @@ The version is `__version__` in `src/judgeleague/__init__.py`; the build reads i
 
 1. Set `__version__`, for example to `0.1.0`.
 2. In `CHANGELOG.md`, rename "Unreleased" to the version and date, and add a new "Unreleased".
-3. Commit, then tag `v0.1.0` and push the tag. `.github/workflows/release.yml` checks that tag
+3. Commit and push `main`. When CI is green, tag `v0.1.0` and push the tag. `.github/workflows/release.yml` checks that tag
    and version match and publishes to PyPI. Its comments list the one-time setup.
-4. In the README, remove the "not on PyPI yet" note.
 
 By contributing you agree that your work is licensed under Apache-2.0.

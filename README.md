@@ -111,7 +111,7 @@ A score goes from 0 (wrong) to 1 (right).
 | Acts as an agent | Cancels an order in four steps. Two of them had nothing to do with it. | `step_relevance` | 0.5 |
 
 More: exact, contains, regex, JSON Schema, tool calls, correctness, your own rubric, toxicity, text
-in images, the size and length of images, sound and videos, and any Python function. [All metrics](https://github.com/tlgakpln/judgeleague/blob/main/docs/metrics.md) ·
+in images, image size, the length of sound and videos, and any Python function. [All metrics](https://github.com/tlgakpln/judgeleague/blob/main/docs/metrics.md) ·
 [text, image and sound examples to run](https://github.com/tlgakpln/judgeleague/tree/main/examples/multimodal)
 
 ## Use it on your app

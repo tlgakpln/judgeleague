@@ -6,12 +6,15 @@ release with a `DeprecationWarning`.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-30
+
 ### Changed
 
 - **Breaking:** `faithfulness`, `image_faithfulness` and `audio_faithfulness` now pass at 1, not at
   0.5: one unsupported statement fails the answer. At 0.5, 69 of 75 wrong answers of RAGTruth
   passed. Pass rates, critical violations, lists of cases that got worse and exit codes can change,
-  also for stored runs that you read again; "better" and "worse" do not. To get the old behaviour,
+  also for stored runs that you read again; "better" and "worse" do not. The agreement with
+  your labels, and with it the trust verdict of a judge, can change too. To get the old behaviour,
   set `threshold: 0.5` on the metric or `pass_threshold={"faithfulness": 0.5}`.
 - A `pass_threshold` outside 0 to 1 is refused at once.
 - `pass_threshold` defaults to `None`: every metric uses its own default. A number still applies to
@@ -30,8 +33,8 @@ release with a `DeprecationWarning`.
 - `image_text`: is the text drawn in a generated image right? A judge copies the text without seeing
   what was expected, and code compares. Not validated against human labels.
 - Frames of a video: an image attachment can have a time (`at`), and `image_faithfulness`,
-  `requirements` and `image_text` judge the frames as one video. The prompt file of `image_faithfulness` changed for this, so an
-  upgrade reports judge drift once for it. Requests about still images are the same. If you pin
+  `requirements` and `image_text` judge the frames as one video. The prompt file of
+  `image_faithfulness` changed for this, so an upgrade reports judge drift once for it. Requests about still images are the same. If you pin
   `prompt_sha256`, update it; before `judgeleague check` on an older run, use `judgeleague rejudge`.
 - A comparison warns when a case with the same id has different attachments.
 - `video_frames()` takes PNG frames with their time out of a video file, and `video_format` checks

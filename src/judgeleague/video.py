@@ -63,7 +63,7 @@ def timed_frames(name: str, container: Any, stream: Any) -> Iterator[tuple[float
         first = frame.pts if first is None else first
         if last is not None and frame.pts < last:
             raise ValueError(
-                f"the time in {name} goes back, as in joined recordings; "
+                f"the time in {name} goes back, as in joined recordings or some AVI files; "
                 "convert it to one video first"
             )
         last = frame.pts

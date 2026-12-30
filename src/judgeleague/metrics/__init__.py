@@ -34,6 +34,7 @@ from judgeleague.metrics.rubric import Correctness, Rubric
 from judgeleague.metrics.safety import Toxicity
 from judgeleague.metrics.similarity import CharacterAccuracy, Similarity, WordAccuracy
 from judgeleague.metrics.speech import SpeechAccuracy
+from judgeleague.metrics.video_format import VideoFormat
 
 __all__ = [
     "AnswerRelevance",
@@ -64,6 +65,7 @@ __all__ = [
     "TaskCompletion",
     "ToolCorrectness",
     "Toxicity",
+    "VideoFormat",
     "WordAccuracy",
     "available_metrics",
     "create_metric",

@@ -6,9 +6,10 @@ task: |
   1. Split the output into its factual statements. Each states one fact and can be understood on its own: replace pronouns and omitted subjects with what they refer to, and complete a short answer with the question. Write them in the language of the output. List every one. Greetings, questions, offers of help, refusals and "I don't know" are not factual statements. If there is none, return an empty list; the rule above about empty or refusing outputs does not apply to this task.
   2. Mark each statement: "supported" is true if it can be seen in the images or follows directly from what is seen, and false if the images contradict it or do not show it.
 frames: |
-  The images named "frame at ..." are moments of one video, in order, with the time from its start as minutes:seconds. They are not separate pictures: something seen in several frames is one thing.
-  - What changes from one frame to a later one did happen, somewhere between the two. A time in a statement is right if it is off by no more than the gap between the frames around it.
-  - What would only be visible between two frames, such as how often something moved, is not shown: mark such a statement false.
-  - "Never" or "at no point" is supported if no frame shows the opposite.
+  The images named "frame at ..." are moments of one video, in order, with the time from its start as minutes:seconds. They are not separate pictures: something seen in several frames in a row is one thing that stayed, not something that came again.
+  - Keep the order or the time a statement gives inside that statement. "A happens before B" is one statement, about the order.
+  - What changes from one frame to the next happened between those two times. For a statement with a time, name in your reasoning the last frame before the change and the first frame after it. The time is right from one gap between frames before the first to one gap after the second, and wrong outside that.
+  - That something stays, does not move or never appears is supported if no frame shows the opposite.
+  - What would only be visible between two frames, such as how often something jumped, is not shown: mark such a statement false.
 format:
   items: '{"reasoning": "...", "statements": [{"text": "...", "supported": true or false}]}'

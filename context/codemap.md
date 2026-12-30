@@ -244,6 +244,8 @@ src/judgeleague/metrics/similarity.py — Edit similarity, word and character ac
 src/judgeleague/metrics/speech.py — Does a generated recording say the expected words? The judge transcribes, code compares.
   L23-78 class SpeechAccuracy(JudgeMetric)
     L53-60 def blocker(self, case: TestCase) -> str | None
+src/judgeleague/metrics/video_format.py — video_format: length, size, frame rate and sound of an app's videos, without a model.
+  L40-120 class VideoFormat(BaseMetric)
 src/judgeleague/pipeline.py — evaluate(): app, metrics, store and eval.lock put together.
   L50-65 def estimate(dataset: Dataset, metrics: Iterable[Metric], repeats: int = 1) -> dict[str, int]
   L105-146 async def aevaluate(dataset: Dataset, app: App, metrics: Iterable[Metric], *, repeats: int = 1, name: str | None = None, concurrency: int = 8, timeout: float | None = None, store: str | Path | Store | None = _STORE, lock: str | Path | None = "eval.lock", update_lock: bool = False, resume: str | None = None, max_cost_usd: float | None = None, on_progress: Progress | None = None, canary: bool = False) -> Run
@@ -435,3 +437,10 @@ src/judgeleague/trust/stats.py — Intervals for one metric: mean, invalid-score
   L142-163 def mean_interval(cases: Sequence[Sequence[float]], groups: Sequence[str | None] | None = None, alpha: float = 0.05) -> Interval
   L166-177 def invalid_range(cases: Sequence[Sequence[float | None]], groups: Sequence[str | None] | None = None, alpha: float = 0.05) -> InvalidRange
   L180-198 def critical_bound(cases: Sequence[Sequence[bool]], groups: Sequence[str | None] | None = None, confidence: float = 0.95) -> CriticalBound
+src/judgeleague/video.py — video_frames(): still frames of a video as image attachments with their time, through PyAV.
+  L29-34 def import_av(who: str) -> ModuleType
+  L37-54 def open_video(av: ModuleType, path: Path) -> Iterator[tuple[Any, Any]]
+  L57-70 def timed_frames(name: str, container: Any, stream: Any) -> Iterator[tuple[float, Any]]
+  L73-81 def quarter_turns(frame: Any) -> int
+  L84-88 def display_size(stream: Any, frame: Any) -> tuple[float, int]
+  L200-238 def video_frames(path: str | Path, *, every: float = 1.0, max_frames: int = 60, max_size: int = 768, cache_dir: str | Path | None = None) -> list[Attachment]

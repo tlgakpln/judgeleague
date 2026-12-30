@@ -11,8 +11,10 @@ Read this before you rely on a number.
   recordings. For speech your app *produces*, `audio_quality` finds silence, clipping and a
   wrong length; `speech_accuracy` checks the words (tried on
   recordings of one synthetic voice: 11 of 12 right); nothing measures the voice or the tone.
-- **Video: by frames only.** You supply the frames; what happens between them, and the sound, is not
-  judged. Tried on one drawn clip.
+- **Video: by frames only.** A judge sees still frames (`video_frames` takes them out of a file);
+  what happens between them, and the sound, is not judged. `video_format` checks length, size, frame
+  rate and sound track, not what is shown. `image_faithfulness` got 22 of 24 statements right on two
+  drawn clips; real footage has not been tried.
 - **No robot metrics.**
 - **Two metrics have been compared with people**, each on 150 answers. `faithfulness` with `gemini-3.5-flash-lite` caught
   64 of 75 answers with an unsupported passage and wrongly flagged 16 of 75 good ones

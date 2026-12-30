@@ -52,6 +52,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# video_frames and video_format
+video = ["av>=15.0"]
 dev = [
     "pytest>=8.0.2",
     "ruff>=0.17,<0.18",
@@ -115,3 +117,8 @@ check_untyped_defs = true
 warn_unused_ignores = true
 warn_redundant_casts = true
 python_version = "3.11"
+
+# PyAV is optional (the "video" extra).
+[[tool.mypy.overrides]]
+module = ["av", "av.*"]
+ignore_missing_imports = true

@@ -1,7 +1,7 @@
 # Judge metrics for RAG, agents and safety
 
 All score from 0 to 1 (higher is better). All but `step_efficiency`, `word_accuracy`,
-`character_accuracy`, `image_size` and `audio_quality` need a judge model (`provider`) and accept
+`character_accuracy`, `image_size`, `audio_quality` and `video_format` need a judge model (`provider`) and accept
 `lang` and `judge_params`. A judge gives verdicts; the value is computed in code.
 Each judged sample is one call, plus at most one repair call. A reply that still cannot be
 used gives an **invalid** score, never 0 or 1.
@@ -15,6 +15,7 @@ used gives an **invalid** score, never 0 or 1.
 | `image_text` | images the app returns, `expected` | 1 - character error rate of the text drawn in them |
 | `image_size` | images the app returns | 1 size and shape as wanted, 0 not; no judge |
 | `audio_quality` | WAV files the app returns | 1 within the limits, 0 not; no judge |
+| `video_format` | videos the app returns | 1 within the limits, 0 not; no judge |
 | `context_precision` | input, `expected`, retrieved contexts | rank-weighted average precision (below) |
 | `context_recall` | input, `expected`, retrieved contexts | supported statements of `expected` / all of them |
 | `answer_relevance` | input, output | judge's 1-5 rating, mapped to 0, .25, .5, .75, 1 |
@@ -129,6 +130,29 @@ your own labels.
 A video is judged by still frames of it. Give the frames as image attachments with their time `at`,
 in seconds and in order; the judge sees each with its time.
 
+`video_frames` takes them out of a video file. It needs PyAV:
+`pip install "judgeleague[video]"`.
+
+```python
+from judgeleague import TestCase, video_frames
+
+frames = video_frames("clip.mp4", every=1.0)  # one frame a second
+case = TestCase(id="clip", input="What happens?", attachments=frames)
+```
+
+- For each moment 0, `every`, 2 x `every`, ... it takes the frame on screen then; `at` is that moment,
+  counted from the first frame.
+- A video whose time goes back (recordings joined without converting them) or that is stored mirrored
+  is refused.
+- Frames are PNG files with square pixels, turned upright, no side longer than `max_size` (768).
+- A video that would give more than `max_frames` (60) is refused; nothing is cut off. Use a larger
+  `every`.
+- A file that was cut off may give fewer frames without an error (MKV, WebM); `video_format` with
+  `min_duration` finds that.
+- They are kept under `.judgeleague/frames` (`cache_dir`), so the same video is decoded once.
+
+A case file lists them like this:
+
 ```json
 {"id": "clip", "input": "What happens?", "attachments": [
   {"kind": "image", "uri": "clip/000.png", "mime": "image/png", "at": 0},
@@ -137,9 +161,10 @@ in seconds and in order; the judge sees each with its time.
 ```
 
 - `image_faithfulness` then checks statements about the video, times included. A time counts as right
-  if it is off by no more than the gap between two frames.
+  up to one gap between frames before or after the two frames the change lies between, so it can be off
+  by almost two gaps.
 - `requirements` (`source: files`) and `image_text` take the frames your app returns the same way. A
-  text that stays on screen counts once.
+  text that stays on screen, or comes back, is read once: write it once in `expected`.
 - Only these three metrics tell the judge that the frames are one video. Others, such as `rubric`,
   show them with their times; say in your criteria that they are frames of a video.
 - What happens between two frames is not seen: how often something moved, a short flash, how smooth
@@ -148,8 +173,10 @@ in seconds and in order; the judge sees each with its time.
 - Next to frames, the video file itself is left out. Without frames, a video is invalid. One case
   holds the frames of one video.
 
-Tried on ten frames of one clip drawn by code, with twelve statements, half of them false
-(`gemini-3.5-flash-lite`): all twelve as expected. Real footage has not been tried.
+Tried with `gemini-3.5-flash-lite` on two clips drawn by code that the prompt had not been tuned on,
+with 24 statements, half of them false: 22 as expected (95% interval about
+74% to 98%). Every answer was one sentence. It accepted a time that was 20 seconds off
+and rejected a true "does not change its position". Real footage has not been tried.
 
 ## audio_faithfulness
 
@@ -313,6 +340,29 @@ window is silent if its level is under `silence_db` (default -50 dBFS) on every 
 recording is within all limits, else 0; the reason gives the measured numbers. No file returned, or
 a recording without samples, scores 0. A file that holds less than its header says is measured as
 far as it goes. It says nothing about how natural the speech sounds or whether the words are right.
+
+## video_format
+
+Is a generated video long enough, the wanted size and frame rate, with or without sound? No judge.
+Needs PyAV: `pip install "judgeleague[video]"`.
+
+```yaml
+metrics:
+  - kind: video_format
+    min_duration: 4       # seconds
+    max_duration: 6
+    min_width: 1280       # as shown, after rotation
+    min_frame_rate: 24    # average over the file's timestamps
+    sound: true           # an audio track; false: none
+```
+
+The limits are `min_` and `max_` of `duration`, `width`, `height` and `frame_rate`, and `sound`.
+All are optional: without any, it checks that the video decodes. 1 if every video is within all
+limits, else 0; the reason gives the measured numbers. No file returned, or a video without
+frames, scores 0. Attachments without a video among them, a file that is not a readable
+video, is remote or changed since it was recorded are invalid. A file that was cut off (MKV, WebM) is
+measured as far as it goes. A silent audio track counts as `sound`. It
+says nothing about what the video shows.
 
 ## context_precision
 

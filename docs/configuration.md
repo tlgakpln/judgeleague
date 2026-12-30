@@ -126,6 +126,7 @@ There are no metric weights and no combined score, on purpose.
 | `image_text` | `lang`, `judge_params` (text drawn in a generated image, against `expected`) | yes |
 | `image_size` | `min_width`, `min_height`, `aspect_ratio` (quoted, such as `"16:9"`), `tolerance`; at least one of the first three | no |
 | `audio_quality` | `max_silence`, `max_clipping`, `min_duration`, `max_duration`, `silence_db`; at least one limit (PCM WAV) | no |
+| `video_format` | `min_` and `max_` of `duration`, `width`, `height`, `frame_rate`; `sound` (`true` or `false`); all optional. Needs the `video` extra | no |
 | `tool_correctness` | `check_arguments`, `ordered`, `allow_extra` | no |
 | `step_efficiency` | `ignore` (tools whose repeats are fine) | no |
 | `correctness` | `lang`, `judge_params` | yes |

@@ -41,6 +41,8 @@ Elsewhere, the library treats outputs as data:
 - `judgeleague serve` listens on 127.0.0.1 only, changes nothing, and hands out stored runs and the
   local images and recordings they name, no other file. Other users of the same machine can open it.
 - Cells that a spreadsheet would run as a formula get a leading `'` in label files.
+- `video_frames` and `video_format` read video files with FFmpeg, in your process. Playlists and other
+  files that name further files are refused, but keep PyAV up to date if the videos come from strangers.
 - Regular expressions, including the patterns of a JSON schema, run with a time limit.
 
 Your own code is not protected by this. If your app or your metric executes model output, that
@@ -52,6 +54,7 @@ risk is yours.
 |---|---|---|
 | `.judgeleague/runs.db` | Test cases, outputs, contexts, steps, scores, reasons. | No |
 | `.judgeleague/cache/` | Model answers and judge replies. | No |
+| `.judgeleague/frames/` | Pictures taken out of videos by `video_frames`. | No |
 | `.judgeleague/report-*.html` | HTML reports, with inputs and outputs. | No |
 | `eval.lock` | Dataset hash, metric options (rubric criteria and examples included), judge models and addresses, prompt hashes. | Yes |
 | `judgeleague.baseline.json` | Scores, case ids, hashes of inputs and references, a copy of the lock. No texts. | Yes |
@@ -59,7 +62,7 @@ risk is yours.
 
 The `.judgeleague/` folder is next to your configuration file (in the current folder when you use
 Python). It holds raw data and is not encrypted. It writes its own `.gitignore`.
-`judgeleague clean` asks, then deletes what is in the folder: runs, cache and reports.
+`judgeleague clean` asks, then deletes what is in the folder: runs, cache, frames and reports.
 Files you wrote elsewhere (`--out`, `--html`) stay.
 
 A hash is not anonymisation: someone who can guess a short input can confirm the guess.

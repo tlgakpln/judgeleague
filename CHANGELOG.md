@@ -34,6 +34,9 @@ release with a `DeprecationWarning`.
   upgrade reports judge drift once for it. Requests about still images are the same. If you pin
   `prompt_sha256`, update it; before `judgeleague check` on an older run, use `judgeleague rejudge`.
 - A comparison warns when a case with the same id has different attachments.
+- `video_frames()` takes PNG frames with their time out of a video file, and `video_format` checks
+  the length, size, frame rate and sound track of generated videos. Both need the new extra:
+  `pip install "judgeleague[video]"`.
 - `judgeleague questions` and `draft_questions()`: a model drafts the questions for `requirements` once,
   into a new dataset file for you to review.
 - `speech_accuracy`: does a generated recording say the expected words? A judge writes down what it hears

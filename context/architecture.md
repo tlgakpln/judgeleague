@@ -36,6 +36,7 @@ src/judgeleague/
     base.py               Provider protocol: complete(messages, **params) -> Completion; messages carry text + image/audio parts
     openai_compat.py      OpenAI-compatible HTTP (OpenAI, Gemini compat, Ollama, vLLM, OpenRouter)
     anthropic.py          Anthropic native HTTP
+  video.py                video_frames(): frames of a video with their time (PyAV, optional extra)
   metrics/
     base.py               Metric protocol + registry (@register), MetricResult
     reference.py          non-LLM: exact, contains, regex, json_schema, similarity (embedding similarity = v2)
@@ -75,7 +76,7 @@ docs/                     user docs (English)
 ## Dependency rules (enforced by review; keep imports one-directional)
 - `core/` imports nothing outside `core/`. `core/types.py` imports nothing internal except re-exports of `core/report_types.py`.
 - `store.py`, `importers/` -> core only.
-- `providers/` -> core. `metrics/` -> core, providers. `synth/` -> core, providers, metrics, execution.
+- `providers/` -> core. `video.py` -> core, providers. `metrics/` -> core, providers, video. `synth/` -> core, providers, metrics, execution.
 - `trust/stats.py`, `power.py`, `report.py` -> core only (pure numpy).
 - `trust/calibration.py`, `bias.py`, `perturb.py` -> core, providers, metrics (they re-run judges).
 - `comparison.py`, `render.py` -> core, trust. `pipeline.py` -> everything above.

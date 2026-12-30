@@ -17,7 +17,7 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.15"
-      - run: pip install -e ".[dev]"
+      - run: pip install -e ".[dev,video]"
       - run: ruff check .
       - run: ruff format --check .
       - run: mypy
@@ -40,7 +40,7 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python }}
-      - run: pip install -e ".[dev]"
+      - run: pip install -e ".[dev,video]"
       - if: matrix.suite == 'unit'
         run: pytest -q --ignore=tests/trust
       - if: matrix.suite == 'statistics'
@@ -54,7 +54,7 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install uv
-      - run: uv pip install --system --resolution lowest-direct -e ".[dev]"
+      - run: uv pip install --system --resolution lowest-direct -e ".[dev,video]"
       - run: pip list
       - run: pytest -q --ignore=tests/trust
       - run: pytest -q tests/trust

@@ -209,7 +209,7 @@ def test_every_built_in_metric_notices_the_damage(build):
 
 def test_the_table_lists_every_built_in_kind_but_rubric():
     judge = Oracle()
-    others = {"json_schema", "image_size", "audio_quality"}  # tested on their own below
+    others = {"json_schema", "image_size", "audio_quality", "video_format"}  # no damage tests
     assert {build(judge).kind for build in BUILT_IN} | others == set(EXPECTATIONS)
     used = {name for lower, keep in EXPECTATIONS.values() for name in (*lower, *keep)}
     assert used == set(PERTURBATIONS)

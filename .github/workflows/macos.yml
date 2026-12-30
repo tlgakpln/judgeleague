@@ -20,6 +20,6 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.15"
-      - run: pip install -e ".[dev]"
+      - run: pip install -e ".[dev,video]"
       - run: pytest -q --ignore=tests/trust
       - run: pytest -q tests/trust

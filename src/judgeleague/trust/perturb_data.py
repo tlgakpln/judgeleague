@@ -25,6 +25,7 @@ EXPECTATIONS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "speech_accuracy": (("wrong_case",), ()),
     "image_size": ((), ()),
     "audio_quality": ((), ()),
+    "video_format": ((), ()),
     "word_accuracy": (("empty", "refusal"), ("whitespace",)),
     "character_accuracy": (("empty", "refusal"), ("whitespace",)),
     "requirements": (("wrong_case",), ()),  # the file or text of a case with other questions

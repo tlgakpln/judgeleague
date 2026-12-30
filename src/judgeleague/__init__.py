@@ -65,6 +65,7 @@ if TYPE_CHECKING:  # for type checkers; at run time __getattr__ loads a name on 
         TaskCompletion,
         ToolCorrectness,
         Toxicity,
+        VideoFormat,
         WordAccuracy,
         create_metric,
         invalid,
@@ -93,6 +94,7 @@ if TYPE_CHECKING:  # for type checkers; at run time __getattr__ loads a name on 
     from judgeleague.trust.labels import read_labels, sample_for_labeling, write_labels_file
     from judgeleague.trust.perturb import check_metric
     from judgeleague.trust.report import trust_report
+    from judgeleague.video import video_frames
 
 __version__ = "0.2.0"
 
@@ -109,6 +111,7 @@ _MODULES = {
     "ImageText": "metrics",
     "TaskCompletion": "metrics",
     "Toxicity": "metrics",
+    "VideoFormat": "metrics",
     "Anthropic": "providers.anthropic",
     "Attachment": "core.types",
     "BaseMetric": "metrics",
@@ -185,6 +188,7 @@ _MODULES = {
     "to_text": "render",
     "track_judge_calls": "metrics",
     "trust_report": "trust.report",
+    "video_frames": "video",
     "write_labels_file": "trust.labels",
 }
 
@@ -241,6 +245,8 @@ __all__ = [
     "TestCase",
     "ToolCall",
     "ToolCorrectness",
+    "VideoFormat",
+    "video_frames",
     "Toxicity",
     "TrustReport",
     "UsageComparison",

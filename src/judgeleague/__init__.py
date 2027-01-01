@@ -96,7 +96,7 @@ if TYPE_CHECKING:  # for type checkers; at run time __getattr__ loads a name on 
     from judgeleague.trust.report import trust_report
     from judgeleague.video import video_frames
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 
 _MODULES = {
     "AnswerRelevance": "metrics",

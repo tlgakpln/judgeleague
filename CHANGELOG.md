@@ -6,6 +6,15 @@ release with a `DeprecationWarning`.
 
 ## [Unreleased]
 
+## [0.4.0] - 2027-01-01
+
+**Upgrading from 0.3.0:** baseline files still work. A CI job can turn red where nothing, or too
+little, was measured or compared before; the message names the cause. Fix that cause, check the
+scores, then write a new baseline with `judgeleague run --save-baseline` (without `--compare-to`)
+or `pytest --judgeleague-update-baseline`. If you import files with a `case_id` column but no `id`
+or `input`, make their baselines again. The first run warns that `eval.lock` was written by 0.3.0;
+accept it with `judgeleague run --update-lock`.
+
 ### Changed
 
 - **Breaking:** `assert_eval` now fails when its `baseline` file exists and not one case can be
